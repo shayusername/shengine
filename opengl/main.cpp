@@ -1,5 +1,5 @@
 #include <glad/glad.h>
-#include  <GLFW/glfw3.h>
+#include <GLFW/glfw3.h>
 #include <iostream>
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height);
