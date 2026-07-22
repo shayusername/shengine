@@ -16,6 +16,14 @@ const char* vertexShader = "#version 330 core\n"
 	"	gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
 	"}\0";
 
+// fragment shader
+const char* fragmentShader = "#version 330 core\n"
+	"out vec4 fragCol;\n"
+	"void main()\n"
+	"{\n"
+	"	fragCol = vec4(1.f, 1.f, 1.f, 1.f);\n"
+	"}\0";
+
 int main() 
 {
 	// initialise GLFW 
@@ -42,6 +50,10 @@ int main()
 		return -1;
 	}
 
+	// used for checking errors
+	int success;
+	char infoLog[512];
+
 	// define vertices
 	float vertices[] = {
 		-0.5f, -0.5f, 0.0f,
@@ -62,14 +74,53 @@ int main()
 	glCompileShader(VS);
 
 	// check for errors
-	int success;
-	char infoLog[512];
 	glGetShaderiv(VS, GL_COMPILE_STATUS, &success);
 	if (!success)
 	{
 		glGetShaderInfoLog(VS, 512, NULL, infoLog);
 		std::cout << "failed to compile shader vertex\n" << infoLog << std::endl;
 	}
+
+	// create fragment shader
+	unsigned int FS;
+	FS = glCreateShader(GL_FRAGMENT_SHADER);
+	glShaderSource(FS, 1, &fragmentShader, NULL);
+	glCompileShader(FS);
+
+	// create shader program
+	unsigned int shaderProgram;
+	shaderProgram = glCreateProgram();
+	glAttachShader(shaderProgram, VS);
+	glAttachShader(shaderProgram, FS);
+	glLinkProgram(shaderProgram);
+
+	// check for errors
+	glGetShaderiv(shaderProgram, GL_LINK_STATUS, &success);
+	if (!success)
+	{
+		glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
+		std::cout << "failed to create shader program\n" << infoLog << std::endl;
+	}
+
+	// active shader program and delete shader objects
+	glUseProgram(shaderProgram);
+	glDeleteShader(VS);
+	glDeleteShader(FS);
+
+	// tell opengl how to interpret the vertex data
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	glEnableVertexAttribArray(0);
+
+	// create vertex array object
+	unsigned int VAO;
+	glGenVertexArrays(1, &VAO);
+
+	// initialise vertex array object
+	glBindVertexArray(VAO);
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	glEnableVertexAttribArray(0);
 
 	// render loop
 	while(!glfwWindowShouldClose(window))
@@ -79,6 +130,11 @@ int main()
 		// clear the screen to a colour
 		glClearColor(0.f, 0.f, 0.f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT);
+
+		// draw the object from the vertex array object
+		glUseProgram(shaderProgram);
+		glBindVertexArray(VAO);
+		glDrawArrays(GL_TRIANGLES, 0, 3);
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();
