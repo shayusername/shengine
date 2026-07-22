@@ -6,7 +6,7 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height);
 void processInput(GLFWwindow *window);
 
 const unsigned int WIDTH = 800;
-const unsigned int HEIGHT = 600;
+const unsigned int HEIGHT = 800;
 
 // vertex shader
 const char* vertexShader = "#version 330 core\n"
@@ -21,7 +21,7 @@ const char* fragmentShader = "#version 330 core\n"
 	"out vec4 fragCol;\n"
 	"void main()\n"
 	"{\n"
-	"	fragCol = vec4(1.f, 1.f, 1.f, 1.f);\n"
+	"	fragCol = vec4(0.f, 1.f, 0.f, 1.f);\n"
 	"}\0";
 
 int main() 
@@ -56,10 +56,23 @@ int main()
 
 	// define vertices
 	float vertices[] = {
+		0.5f, 0.5f, 0.0f,
+		-0.5f, 0.5f, 0.0f,
 		-0.5f, -0.5f, 0.0f,
 		0.5f, -0.5f, 0.0f,
-		0.0f, 0.5f, 0.0f,
 	};
+
+	// define indices
+	unsigned int indices[] = {
+		0, 1, 2,
+		2, 3, 0
+	};
+
+	// create the element buffer object
+	unsigned int EBO;
+	glGenBuffers(1, &EBO);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
 	// create vertex buffer objects to store a large number of vertices
 	unsigned int VBO;
@@ -119,8 +132,13 @@ int main()
 	glBindVertexArray(VAO);
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
 	glEnableVertexAttribArray(0);
+
+	// enable wireframe mode
+	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
 	// render loop
 	while(!glfwWindowShouldClose(window))
@@ -134,7 +152,8 @@ int main()
 		// draw the object from the vertex array object
 		glUseProgram(shaderProgram);
 		glBindVertexArray(VAO);
-		glDrawArrays(GL_TRIANGLES, 0, 3);
+		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+		glBindVertexArray(0);
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();
