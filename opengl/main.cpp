@@ -11,17 +11,20 @@ const unsigned int HEIGHT = 800;
 // vertex shader
 const char* vertexShader = "#version 330 core\n"
 	"layout (location = 0) in vec3 aPos;\n"
+	"out vec4 vertexCol;\n"
 	"void main()\n"
 	"{\n"
-	"	gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+	"	gl_Position = vec4(aPos, 1.f);\n"
+	"   vertexCol = vec4(0.5f, 0.f, 0.f, 1.f);\n"
 	"}\0";
 
 // fragment shader
 const char* fragmentShader = "#version 330 core\n"
 	"out vec4 fragCol;\n"
+	"uniform vec4 col;\n"
 	"void main()\n"
 	"{\n"
-	"	fragCol = vec4(1.f, 1.f, 1.f, 1.f);\n"
+	"	fragCol = col;\n"
 	"}\0";
 
 int main() 
@@ -56,20 +59,16 @@ int main()
 
 	// define vertices
 	float vertices[] = {
-		0.25f, -0.25f, 0.0f,
-		-0.25f, -0.25f, 0.0f,
-		0.f, 0.25f, 0.0f,
-		-0.75f, -0.25f, 0.0f,
-		-0.5f, 0.25f, 0.0f,
-		0.75f, -0.25f, 0.0f,
-	    0.5f, 0.25f, 0.0f,
+		0.5f, 0.5f, 0.f,
+		-0.5f, 0.5f, 0.f,
+		-0.5f, -0.5f, 0.f,
+		0.5f, -0.5f, 0.f,
 	};
 
 	// define indices
 	unsigned int indices[] = {
 		0, 1, 2,
-		1, 3, 4,
-		5, 0, 6
+		2, 3, 0
 	};
 
 	// create the element buffer object
@@ -142,7 +141,7 @@ int main()
 	glEnableVertexAttribArray(0);
 
 	// enable wireframe mode
-	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
 	// render loop
 	while(!glfwWindowShouldClose(window))
@@ -152,9 +151,17 @@ int main()
 		// clear the screen to a colour
 		glClearColor(0.f, 0.f, 0.f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT);
+		
+		// change colour
+		float time = glfwGetTime();
+		float r = (sin(time) / 2.f) + 0.5f;
+		float g = (cos(time) / 2.f) + 0.5f;
+		float b = (-sin(time) / 2.f) + 0.5f;
+		int vertexCol = glGetUniformLocation(shaderProgram, "col");
 
 		// draw the object from the vertex array object
 		glUseProgram(shaderProgram);
+		glUniform4f(vertexCol, r, g, b, 1.f);
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, sizeof(indices), GL_UNSIGNED_INT, 0);
 		glBindVertexArray(0);
