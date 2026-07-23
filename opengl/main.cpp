@@ -11,20 +11,21 @@ const unsigned int HEIGHT = 800;
 // vertex shader
 const char* vertexShader = "#version 330 core\n"
 	"layout (location = 0) in vec3 aPos;\n"
-	"out vec4 vertexCol;\n"
+	"layout (location = 1) in vec3 aCol;\n"
+	"out vec3 col;\n"
 	"void main()\n"
 	"{\n"
 	"	gl_Position = vec4(aPos, 1.f);\n"
-	"   vertexCol = vec4(0.5f, 0.f, 0.f, 1.f);\n"
+	"   col = aCol;\n"
 	"}\0";
 
 // fragment shader
 const char* fragmentShader = "#version 330 core\n"
 	"out vec4 fragCol;\n"
-	"uniform vec4 col;\n"
+	"in vec3 col;\n"
 	"void main()\n"
 	"{\n"
-	"	fragCol = col;\n"
+	"	fragCol = vec4(col, 1.f);\n"
 	"}\0";
 
 int main() 
@@ -59,16 +60,14 @@ int main()
 
 	// define vertices
 	float vertices[] = {
-		0.5f, 0.5f, 0.f,
-		-0.5f, 0.5f, 0.f,
-		-0.5f, -0.5f, 0.f,
-		0.5f, -0.5f, 0.f,
+		 0.5f, -0.5f, 0.f,  1.f, 0.f, 0.f,
+		-0.5f, -0.5f, 0.f,  0.f, 1.f, 0.f,
+		 0.f,   0.5f, 0.f,  0.f, 0.f, 1.f,
 	};
 
 	// define indices
 	unsigned int indices[] = {
-		0, 1, 2,
-		2, 3, 0
+		0, 1, 2
 	};
 
 	// create the element buffer object
@@ -137,8 +136,11 @@ int main()
 	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	// this is where we tell opengl the layout of the vertices
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0); // position
 	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float))); // colour
+	glEnableVertexAttribArray(1);
 
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -149,7 +151,7 @@ int main()
 		processInput(window);
 
 		// clear the screen to a colour
-		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClearColor(0.1f, 0.1f, 0.1f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT);
 		
 		// change colour
