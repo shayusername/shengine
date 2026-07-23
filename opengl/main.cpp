@@ -21,7 +21,7 @@ const char* fragmentShader = "#version 330 core\n"
 	"out vec4 fragCol;\n"
 	"void main()\n"
 	"{\n"
-	"	fragCol = vec4(0.f, 1.f, 0.f, 1.f);\n"
+	"	fragCol = vec4(1.f, 1.f, 1.f, 1.f);\n"
 	"}\0";
 
 int main() 
@@ -56,16 +56,20 @@ int main()
 
 	// define vertices
 	float vertices[] = {
-		0.5f, 0.5f, 0.0f,
-		-0.5f, 0.5f, 0.0f,
-		-0.5f, -0.5f, 0.0f,
-		0.5f, -0.5f, 0.0f,
+		0.25f, -0.25f, 0.0f,
+		-0.25f, -0.25f, 0.0f,
+		0.f, 0.25f, 0.0f,
+		-0.75f, -0.25f, 0.0f,
+		-0.5f, 0.25f, 0.0f,
+		0.75f, -0.25f, 0.0f,
+	    0.5f, 0.25f, 0.0f,
 	};
 
 	// define indices
 	unsigned int indices[] = {
 		0, 1, 2,
-		2, 3, 0
+		1, 3, 4,
+		5, 0, 6
 	};
 
 	// create the element buffer object
@@ -152,7 +156,7 @@ int main()
 		// draw the object from the vertex array object
 		glUseProgram(shaderProgram);
 		glBindVertexArray(VAO);
-		glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+		glDrawElements(GL_TRIANGLES, sizeof(indices), GL_UNSIGNED_INT, 0);
 		glBindVertexArray(0);
 
 		glfwSwapBuffers(window);
