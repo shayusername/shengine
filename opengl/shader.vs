@@ -6,5 +6,5 @@ out vec3 col;
 void main() 
 { 
 	gl_Position = vec4(aPos, 1.0); 
-	col = aCol; 
+	col = aCol;
 }

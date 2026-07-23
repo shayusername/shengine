@@ -4,5 +4,5 @@ in vec3 col;
 
 void main() 
 { 
-	fragCol = vec4(col, 1.0f); 
+	fragCol = vec4(col, 1.f); 
 }

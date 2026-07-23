@@ -18,7 +18,7 @@ int main()
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
 	// create window object
-	GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "shay", NULL, NULL);
+	GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "shengine", NULL, NULL);
 	if (window == NULL)
 	{
 		std::cout << "failed to create window" << std::endl;
@@ -35,8 +35,8 @@ int main()
 		return -1;
 	}
 
-	// create shader
-	shader s("shader.vs", "shader.fs");
+	// create shader 
+	shader shader("shader.vs", "shader.fs");
 
 	// define vertices
 	float vertices[] = {
@@ -91,11 +91,11 @@ int main()
 		processInput(window);
 
 		// clear the screen to a colour
-		glClearColor(0.05f, 0.05f, 0.05, 1.f);
+		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT);
-		
+
 		// render
-		s.use();
+		shader.use();
 		glBindVertexArray(VAO);
 		glDrawArrays(GL_TRIANGLES, 0, 3);
 

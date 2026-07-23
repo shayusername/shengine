@@ -23,6 +23,9 @@ public:
 	void setBool(const std::string& name, bool val) const { glUniform1i(glGetUniformLocation(id, name.c_str()), (int)val); }
 	void setInt(const std::string& name, int val) const { glUniform1i(glGetUniformLocation(id, name.c_str()), val); }
 	void setFloat(const std::string& name, float val) const { glUniform1f(glGetUniformLocation(id, name.c_str()), val); }
+
+	// get shader id
+	unsigned int getID() const { return id; }
 };
 
 #endif
