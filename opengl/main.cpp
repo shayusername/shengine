@@ -162,15 +162,6 @@ int main()
 
 
 
-	// rotate on z axis and scale by 0.5
-	glm::mat4 trans = glm::mat4(1.f);
-	trans = glm::rotate(trans, glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
-	trans = glm::scale(trans, glm::vec3(2.f, 0.5f, 0.5f));
-	unsigned int transformLoc = glGetUniformLocation(shader.getID(), "transform");
-	glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
-
-
-
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
@@ -178,6 +169,12 @@ int main()
 	while(!glfwWindowShouldClose(window))
 	{
 		processInput(window);
+
+		// spin around
+		glm::mat4 trans = glm::mat4(1.f);
+		trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.f, 0.f, 1.f));
+		unsigned int transformLoc = glGetUniformLocation(shader.getID(), "transform");
+		glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
 		// clear the screen to a colour
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
