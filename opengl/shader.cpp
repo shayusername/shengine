@@ -49,7 +49,7 @@ shader::shader(const char* vertexPath, const char* fragmentPath)
 	if (!success)
 	{
 		glGetShaderInfoLog(vertex, 512, NULL, infoLog);
-		std::cout << "failed to compile shader vertex\n" << infoLog << std::endl;
+		std::cout << "failed to compile vertex shader\n" << infoLog << std::endl;
 	}
 
 	// create fragment shader
@@ -60,7 +60,7 @@ shader::shader(const char* vertexPath, const char* fragmentPath)
 	if (!success)
 	{
 		glGetShaderInfoLog(fragment, 512, NULL, infoLog);
-		std::cout << "failed to compile shader vertex\n" << infoLog << std::endl;
+		std::cout << "failed to compile fragment shader\n" << infoLog << std::endl;
 	}
 
 	// create shader program
