@@ -10,9 +10,6 @@
 class shader
 {
 public:
-	// the program id
-	unsigned int id;
-
 	// constructor reads and builds the shader
 	shader(const char* vertexPath, const char* fragmentPath);
 
@@ -26,6 +23,10 @@ public:
 
 	// get shader id
 	unsigned int getID() const { return id; }
+
+private:
+	// the program id
+	unsigned int id;
 };
 
 #endif

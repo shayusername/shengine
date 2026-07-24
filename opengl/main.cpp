@@ -1,7 +1,13 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 #include "shader.h"
+
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
@@ -151,8 +157,17 @@ int main()
 
 	// tell opengl which texture unit each shader sampler belongs to
 	shader.use();
-	glUniform1i(glGetUniformLocation(shader.id, "texture1"), 0);
+	glUniform1i(glGetUniformLocation(shader.getID(), "texture1"), 0);
 	shader.setInt("texture2", 1);
+
+
+
+	// rotate on z axis and scale by 0.5
+	glm::mat4 trans = glm::mat4(1.f);
+	trans = glm::rotate(trans, glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
+	trans = glm::scale(trans, glm::vec3(2.f, 0.5f, 0.5f));
+	unsigned int transformLoc = glGetUniformLocation(shader.getID(), "transform");
+	glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
 
 
