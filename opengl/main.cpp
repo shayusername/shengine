@@ -2,6 +2,8 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include "shader.h"
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height);
 void processInput(GLFWwindow *window);
@@ -49,6 +51,19 @@ int main()
 	unsigned int indices[] = {
 		0, 1, 2
 	};
+
+	// define texture co-ordinates
+	float texCoords[] = {
+		0.f, 0.f,
+		1.f, 0.f,
+		0.5f, 1.f
+	};
+
+	// define texture info
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 	// create the element buffer object
 	unsigned int EBO;
