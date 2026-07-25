@@ -172,7 +172,6 @@ int main()
 
 		// spin around
 		glm::mat4 trans = glm::mat4(1.f);
-		trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.f, 0.f, 1.f));
 		unsigned int transformLoc = glGetUniformLocation(shader.getID(), "transform");
 		glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
