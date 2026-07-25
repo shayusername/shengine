@@ -99,7 +99,7 @@ int main()
 	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float))); // tex co-ords
 	glEnableVertexAttribArray(2);
 
-	
+
 
 	// TEXTURE CODE
 	// create texture IDs
@@ -161,6 +161,24 @@ int main()
 	shader.setInt("texture2", 1);
 
 
+	// create model
+	glm::mat4 model = glm::mat4(1.f);
+	model = glm::rotate(model, glm::radians(-55.f), glm::vec3(1.f, 0.f, 0.f));
+	int modelLoc = glGetUniformLocation(shader.getID(), "model");
+	glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+
+	// view view matrix
+	glm::mat4 view = glm::mat4(1.f);
+	view = glm::translate(view, glm::vec3(0.f, 0.f, -3.f));
+	int viewMatrix = glGetUniformLocation(shader.getID(), "view");
+	glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
+
+	// create projection matrix
+	glm::mat4 proj = glm::perspective(glm::radians(45.f), (float)width / (float)height, 0.1f, 100.f);
+	int projMatrix = glGetUniformLocation(shader.getID(), "proj");
+	glUniformMatrix4fv(projMatrix, 1, GL_FALSE, glm::value_ptr(proj));
+
+
 
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -169,11 +187,6 @@ int main()
 	while(!glfwWindowShouldClose(window))
 	{
 		processInput(window);
-
-		// spin around
-		glm::mat4 trans = glm::mat4(1.f);
-		unsigned int transformLoc = glGetUniformLocation(shader.getID(), "transform");
-		glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
 		// clear the screen to a colour
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
