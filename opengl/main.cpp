@@ -10,6 +10,7 @@
 void framebufferSizeCallback(GLFWwindow*, int width, int height);
 void processInput(GLFWwindow *window);
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
+void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
 
 // window dimensions
 const unsigned int WIDTH = 800;
@@ -28,6 +29,7 @@ float lastFrame = 0.f;
 bool firstMouse = true;
 float pitch = 0.f;
 float yaw = -90.f;
+float fov = 45.f;
 float lastX = static_cast<float>(WIDTH) / 2.f;
 float lastY = static_cast<float>(HEIGHT) / 2.f;
 
@@ -59,7 +61,11 @@ int main()
 
 	// hide cursor and capture it
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+	// add callback functions for mouse movement and scrolling
 	glfwSetCursorPosCallback(window, mouseCallback);
+	glfwSetScrollCallback(window, scrollCallback);
+
 
 
 	// create shader 
@@ -235,7 +241,7 @@ int main()
 		glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
 
 		// create projection matrix
-		glm::mat4 proj = glm::perspective(glm::radians(45.f), (float)width / (float)height, 0.1f, 100.f);
+		glm::mat4 proj = glm::perspective(glm::radians(fov), (float)width / (float)height, 0.1f, 100.f);
 		int projMatrix = glGetUniformLocation(shader.getID(), "proj");
 		glUniformMatrix4fv(projMatrix, 1, GL_FALSE, glm::value_ptr(proj));
 
@@ -326,4 +332,12 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos)
 	direction.y = sin(glm::radians(pitch));
 	direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
 	cameraFront = glm::normalize(direction);
+}
+
+void scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
+{
+	// create scrolling zoom
+	fov -= (float)yoffset;
+	if (fov < 1.f) fov = 1.f;
+	if (fov > 90.f) fov = 90.f;
 }
