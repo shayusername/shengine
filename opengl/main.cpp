@@ -10,8 +10,18 @@
 void framebufferSizeCallback(GLFWwindow*, int width, int height);
 void processInput(GLFWwindow *window);
 
+// window dimensions
 const unsigned int WIDTH = 800;
 const unsigned int HEIGHT = 800;
+
+// create camera
+glm::vec3 cameraPos = glm::vec3(0.f, 0.f, 3.f);
+glm::vec3 cameraFront = glm::vec3(0.f, 0.f, -1.f);
+glm::vec3 cameraUp = glm::vec3(0.f, 1.f, 0.f);
+
+// delta time
+float deltaTime = 0.f;
+float lastFrame = 0.f;
 
 int main() 
 {
@@ -187,20 +197,6 @@ int main()
 
 
 
-	// create camera
-	glm::vec3 cameraPosition = glm::vec3(0.f, 0.f, 3.f); // position
-	// direction
-	glm::vec3 cameraTarget = glm::vec3(0.f, 0.f, 0.f);
-	glm::vec3 cameraDirection = glm::normalize(cameraPosition - cameraTarget);
-	// right axis
-	glm::vec3 up = glm::vec3(0.f, 1.f, 0.f);
-	glm::vec3 cameraRight = glm::normalize(glm::cross(up, cameraDirection));
-	// up axis
-	glm::vec3 cameraUp = glm::cross(cameraDirection, cameraRight);
-
-	
-
-
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
@@ -216,13 +212,14 @@ int main()
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		const float radius = 10.f;
-		float camX = sin((float)glfwGetTime()) * radius;
-		float camZ = cos((float)glfwGetTime()) * radius;
+		// calculate delta time
+		float currentFrame = glfwGetTime();
+		deltaTime = currentFrame - lastFrame;
+		lastFrame = currentFrame;
 
 		// create view matrix
 		glm::mat4 view;
-		view = glm::lookAt(glm::vec3(camX, 0.f, camZ), glm::vec3(0.f, 0.f, 0.f), glm::vec3(0.f, 1.f, 0.f));
+		view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
 		int viewMatrix = glGetUniformLocation(shader.getID(), "view");
 		glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
 
@@ -274,4 +271,11 @@ void processInput(GLFWwindow* window)
 {
 	// handle input by closing on escape click
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
+
+	// camera input
+	float cameraSpeed = 2.5f * deltaTime;
+	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos += cameraSpeed * cameraFront;
+	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos -= cameraSpeed * cameraFront;
+	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 }
