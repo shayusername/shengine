@@ -1,39 +1,10 @@
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
-#include <iostream>
+#include "main.h"
 
-#include "shader.h"
-
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-
-void framebufferSizeCallback(GLFWwindow*, int width, int height);
-void processInput(GLFWwindow *window);
+void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
 
-// window dimensions
-const unsigned int WIDTH = 800;
-const unsigned int HEIGHT = 800;
-
-// create camera
-glm::vec3 cameraPos = glm::vec3(0.f, 0.f, 3.f);
-glm::vec3 cameraFront = glm::vec3(0.f, 0.f, -1.f);
-glm::vec3 cameraUp = glm::vec3(0.f, 1.f, 0.f);
-
-// delta time
-float deltaTime = 0.f;
-float lastFrame = 0.f;
-
-// mouse movement
-bool firstMouse = true;
-float pitch = 0.f;
-float yaw = -90.f;
-float fov = 45.f;
-float lastX = static_cast<float>(WIDTH) / 2.f;
-float lastY = static_cast<float>(HEIGHT) / 2.f;
-
-int main() 
+main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT) 
 {
 	// initialise GLFW 
 	glfwInit();
@@ -47,29 +18,24 @@ int main()
 	{
 		std::cout << "failed to create window" << std::endl;
 		glfwTerminate();
-		return -1;
 	}
 	glfwMakeContextCurrent(window);
-	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
 	// initialise GLAD
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
 		std::cout << "failed to initialise GLAD" << std::endl;
-		return -1;
 	}
 
 	// hide cursor and capture it
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
 	// add callback functions for mouse movement and scrolling
-	glfwSetCursorPosCallback(window, mouseCallback);
+	glfwSetCursorPosCallback(window, mouseCallback());
 	glfwSetScrollCallback(window, scrollCallback);
 
 
-
-	// create shader 
-	shader shader("shader.vs", "shader.fs");
 
 	// define vertices
 	float vertices[] = {
@@ -161,7 +127,7 @@ int main()
 	// texture 1
 	glGenTextures(1, &texture1);
 	glBindTexture(GL_TEXTURE_2D, texture1);
-	
+
 	// define texture wrapping/filtering info
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
@@ -208,9 +174,9 @@ int main()
 	stbi_image_free(data);
 
 	// tell opengl which texture unit each shader sampler belongs to
-	shader.use();
-	glUniform1i(glGetUniformLocation(shader.getID(), "texture1"), 0);
-	shader.setInt("texture2", 1);
+	m_shader.use();
+	glUniform1i(glGetUniformLocation(m_shader.getID(), "texture1"), 0);
+	m_shader.setInt("texture2", 1);
 
 
 
@@ -221,10 +187,10 @@ int main()
 	glEnable(GL_DEPTH_TEST);
 
 	// render loop
-	while(!glfwWindowShouldClose(window))
+	while (!glfwWindowShouldClose(window))
 	{
 		processInput(window);
-		
+
 		// clear depth buffer before each render iteration
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -236,13 +202,13 @@ int main()
 
 		// create view matrix
 		glm::mat4 view;
-		view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
-		int viewMatrix = glGetUniformLocation(shader.getID(), "view");
+		view = glm::lookAt(m_camera.getPos(), m_camera.getPos() + m_camera.getFront(), m_camera.getUp());
+		int viewMatrix = glGetUniformLocation(m_shader.getID(), "view");
 		glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
 
 		// create projection matrix
-		glm::mat4 proj = glm::perspective(glm::radians(fov), (float)width / (float)height, 0.1f, 100.f);
-		int projMatrix = glGetUniformLocation(shader.getID(), "proj");
+		glm::mat4 proj = glm::perspective(glm::radians(m_camera.getFOV()), (float)width / (float)height, 0.1f, 100.f);
+		int projMatrix = glGetUniformLocation(m_shader.getID(), "proj");
 		glUniformMatrix4fv(projMatrix, 1, GL_FALSE, glm::value_ptr(proj));
 
 		// bind and active textures
@@ -275,69 +241,32 @@ int main()
 
 	// clean up GLFW resources
 	glfwTerminate();
-	return 0; 
 }
 
-void framebufferSizeCallback(GLFWwindow* window, int width, int height)
-{
-	// set viewport size
-	glViewport(0, 0, width, height);
-}
-
-void processInput(GLFWwindow* window)
+void main::processInput(GLFWwindow* window)
 {
 	// handle input by closing on escape click
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
 
 	// camera input
-	float cameraSpeed = 2.5f * deltaTime;
-	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos += cameraSpeed * cameraFront;
-	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos -= cameraSpeed * cameraFront;
-	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
-	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+	float speed = 2.5f * deltaTime;
+	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) m_camera.getPos() += speed * m_camera.getFront();
+	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) m_camera.getPos() -= speed * m_camera.getFront();
+	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) m_camera.getPos() -= glm::normalize(glm::cross(m_camera.getFront(), m_camera.getUp())) * speed;
+	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) m_camera.getPos() += glm::normalize(glm::cross(m_camera.getFront(), m_camera.getUp())) * speed;
 }
 
-void mouseCallback(GLFWwindow* window, double xpos, double ypos)
+void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 {
-	// check if first movement to circumvent from jumping
-	if (firstMouse)
-	{
-		lastX = xpos;
-		lastY = ypos;
-		firstMouse = false;
-	}
-
-	// calculate offset between last and current frames
-	float xoffset = xpos - lastX;
-	float yoffset = lastY - ypos;
-	lastX = xpos;
-	lastY = ypos;
-
-	// apply sensitivity
-	const float sensitivity = 0.1f;
-	xoffset *= sensitivity;
-	yoffset *= sensitivity;
-
-	// add offset to pitch and yaw
-	yaw += xoffset;
-	pitch += yoffset;
-
-	// add constraints 
-	if (pitch > 89.f) pitch = 89.f;
-	if (pitch < -89.f) pitch = -89.f;
-
-	// calculate direction vector
-	glm::vec3 direction;
-	direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-	direction.y = sin(glm::radians(pitch));
-	direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-	cameraFront = glm::normalize(direction);
+	// set viewport size
+	glViewport(0, 0, width, height);
 }
 
-void scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
+void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
-	// create scrolling zoom
-	fov -= (float)yoffset;
-	if (fov < 1.f) fov = 1.f;
-	if (fov > 90.f) fov = 90.f;
+	m_camera.mouseCallback(window, xpos, ypos);
+}
+
+void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+{
 }
