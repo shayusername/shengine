@@ -9,6 +9,7 @@
 
 void framebufferSizeCallback(GLFWwindow*, int width, int height);
 void processInput(GLFWwindow *window);
+void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 
 // window dimensions
 const unsigned int WIDTH = 800;
@@ -22,6 +23,13 @@ glm::vec3 cameraUp = glm::vec3(0.f, 1.f, 0.f);
 // delta time
 float deltaTime = 0.f;
 float lastFrame = 0.f;
+
+// mouse movement
+bool firstMouse = true;
+float pitch = 0.f;
+float yaw = -90.f;
+float lastX = static_cast<float>(WIDTH) / 2.f;
+float lastY = static_cast<float>(HEIGHT) / 2.f;
 
 int main() 
 {
@@ -49,6 +57,9 @@ int main()
 		return -1;
 	}
 
+	// hide cursor and capture it
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+	glfwSetCursorPosCallback(window, mouseCallback);
 
 
 	// create shader 
@@ -278,4 +289,41 @@ void processInput(GLFWwindow* window)
 	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos -= cameraSpeed * cameraFront;
 	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
 	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+}
+
+void mouseCallback(GLFWwindow* window, double xpos, double ypos)
+{
+	// check if first movement to circumvent from jumping
+	if (firstMouse)
+	{
+		lastX = xpos;
+		lastY = ypos;
+		firstMouse = false;
+	}
+
+	// calculate offset between last and current frames
+	float xoffset = xpos - lastX;
+	float yoffset = lastY - ypos;
+	lastX = xpos;
+	lastY = ypos;
+
+	// apply sensitivity
+	const float sensitivity = 0.1f;
+	xoffset *= sensitivity;
+	yoffset *= sensitivity;
+
+	// add offset to pitch and yaw
+	yaw += xoffset;
+	pitch += yoffset;
+
+	// add constraints 
+	if (pitch > 89.f) pitch = 89.f;
+	if (pitch < -89.f) pitch = -89.f;
+
+	// calculate direction vector
+	glm::vec3 direction;
+	direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+	direction.y = sin(glm::radians(pitch));
+	direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+	cameraFront = glm::normalize(direction);
 }
