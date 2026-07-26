@@ -187,6 +187,20 @@ int main()
 
 
 
+	// create camera
+	glm::vec3 cameraPosition = glm::vec3(0.f, 0.f, 3.f); // position
+	// direction
+	glm::vec3 cameraTarget = glm::vec3(0.f, 0.f, 0.f);
+	glm::vec3 cameraDirection = glm::normalize(cameraPosition - cameraTarget);
+	// right axis
+	glm::vec3 up = glm::vec3(0.f, 1.f, 0.f);
+	glm::vec3 cameraRight = glm::normalize(glm::cross(up, cameraDirection));
+	// up axis
+	glm::vec3 cameraUp = glm::cross(cameraDirection, cameraRight);
+
+	
+
+
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
@@ -202,9 +216,13 @@ int main()
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		// view view matrix
-		glm::mat4 view = glm::mat4(1.f);
-		view = glm::translate(view, glm::vec3(0.f, 0.f, -3.f));
+		const float radius = 10.f;
+		float camX = sin((float)glfwGetTime()) * radius;
+		float camZ = cos((float)glfwGetTime()) * radius;
+
+		// create view matrix
+		glm::mat4 view;
+		view = glm::lookAt(glm::vec3(camX, 0.f, camZ), glm::vec3(0.f, 0.f, 0.f), glm::vec3(0.f, 1.f, 0.f));
 		int viewMatrix = glGetUniformLocation(shader.getID(), "view");
 		glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
 
@@ -227,8 +245,8 @@ int main()
 		{
 			glm::mat4 model = glm::mat4(1.f);
 			model = glm::translate(model, pos[i]);
-			float angle = 1.f * i;
-			model = glm::rotate(model, (float)glfwGetTime() * angle, glm::vec3(1.f, 0.3f, 0.f));
+			float angle = 20.f * i;
+			model = glm::rotate(model, angle, glm::vec3(1.f, 0.3f, 0.f));
 			shader.setMat4("model", model);
 			glDrawArrays(GL_TRIANGLES, 0, 36);
 		}
