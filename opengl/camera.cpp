@@ -1,30 +1,36 @@
 #include "camera.h"
 
-camera::camera(const unsigned int w, const unsigned int h)
+camera::camera(glm::vec3 pos, glm::vec3 u, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
 {
-	lastX = static_cast<float>(w) / 2.f;
-	lastY = static_cast<float>(h) / 2.f;
-	pitch = 0.f;
+	position = pos;
+	worldUp = u;
+	yaw = y;
+	pitch = p;
+	updateCamera();
 }
 
-void camera::mouseCallback(GLFWwindow* window, double xpos, double ypos)
+camera::camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
 {
-	// check if first movement to circumvent from jumping
-	if (firstMouse)
-	{
-		lastX = xpos;
-		lastY = ypos;
-		firstMouse = false;
-	}
+	position = glm::vec3(posX, posY, posZ);
+	worldUp = glm::vec3(upX, upY, upZ);
+	yaw = y;
+	pitch = p;
+	updateCamera();
+}
 
-	// calculate offset between last and current frames
-	float xoffset = xpos - lastX;
-	float yoffset = lastY - ypos;
-	lastX = xpos;
-	lastY = ypos;
+void camera::processKeyboard(movement direction, float deltaTime)
+{
+	// camera input
+	float velocity = speed * deltaTime;
+	if (direction == FORWARD) position += front * velocity;
+	if (direction == BACKWARD) position -= front * velocity;
+	if (direction == LEFT) position -= right * velocity;
+	if (direction == RIGHT) position += right * velocity;
+}
 
+void camera::processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch)
+{
 	// apply sensitivity
-	const float sensitivity = 0.1f;
 	xoffset *= sensitivity;
 	yoffset *= sensitivity;
 
@@ -36,18 +42,27 @@ void camera::mouseCallback(GLFWwindow* window, double xpos, double ypos)
 	if (pitch > 89.f) pitch = 89.f;
 	if (pitch < -89.f) pitch = -89.f;
 
-	// calculate direction vector
-	glm::vec3 direction;
-	direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-	direction.y = sin(glm::radians(pitch));
-	direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-	front = glm::normalize(direction);
+	updateCamera();
 }
 
-void camera::scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
+void camera::processMouseScroll(double yoffset)
 {
 	// create scrolling zoom
-	fov -= (float)yoffset;
-	if (fov < 1.f) fov = 1.f;
-	if (fov > 90.f) fov = 90.f;
+	zoom -= (float)yoffset;
+	if (zoom < 1.f) zoom = 1.f;
+	if (zoom > 90.f) zoom = 90.f;
+}
+
+void camera::updateCamera()
+{
+	// calculate new front vector
+	glm::vec3 f;
+	f.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+	f.y = sin(glm::radians(pitch));
+	f.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+	front = glm::normalize(f);
+
+	// calculate new up and right vectors
+	right = glm::normalize(glm::cross(front, worldUp));
+	up = glm::normalize(glm::cross(right, front));
 }

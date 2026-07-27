@@ -4,7 +4,17 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
 
-main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT) 
+// window dimensions
+const unsigned int WIDTH = 800;
+const unsigned int HEIGHT = 800;
+
+// mouse movement
+bool firstMouse = true;
+float lastX, lastY;
+
+camera m_camera;
+
+main::main()
 {
 	// initialise GLFW 
 	glfwInit();
@@ -20,7 +30,7 @@ main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT)
 		glfwTerminate();
 	}
 	glfwMakeContextCurrent(window);
-	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
 	// initialise GLAD
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -32,8 +42,13 @@ main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT)
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
 	// add callback functions for mouse movement and scrolling
-	glfwSetCursorPosCallback(window, mouseCallback());
+	glfwSetCursorPosCallback(window, mouseCallback);
 	glfwSetScrollCallback(window, scrollCallback);
+
+
+
+	// create shader 
+	shader m_shader("shader.vs", "shader.fs");
 
 
 
@@ -218,7 +233,7 @@ main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT)
 		glBindTexture(GL_TEXTURE_2D, texture2);
 
 		// render
-		shader.use();
+		m_shader.use();
 		glBindVertexArray(VAO);
 		// create all 10 cubes
 		for (unsigned int i = 0; i < 10; i++)
@@ -227,7 +242,7 @@ main::main() : m_shader("shader.vs", "shader.fs"), m_camera(WIDTH, HEIGHT)
 			model = glm::translate(model, pos[i]);
 			float angle = 20.f * i;
 			model = glm::rotate(model, angle, glm::vec3(1.f, 0.3f, 0.f));
-			shader.setMat4("model", model);
+			m_shader.setMat4("model", model);
 			glDrawArrays(GL_TRIANGLES, 0, 36);
 		}
 
@@ -256,17 +271,32 @@ void main::processInput(GLFWwindow* window)
 	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) m_camera.getPos() += glm::normalize(glm::cross(m_camera.getFront(), m_camera.getUp())) * speed;
 }
 
-void framebuffer_size_callback(GLFWwindow* window, int width, int height)
+void framebufferSizeCallback(GLFWwindow* window, int width, int height)
 {
 	// set viewport size
 	glViewport(0, 0, width, height);
 }
 
-void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+void mouseCallback(GLFWwindow* window, double xpos, double ypos)
 {
-	m_camera.mouseCallback(window, xpos, ypos);
+	// check if first movement to circumvent from jumping
+	if (firstMouse)
+	{
+		lastX = xpos;
+		lastY = ypos;
+		firstMouse = false;
+	}
+
+	// calculate offset between last and current frames
+	float xoffset = xpos - lastX;
+	float yoffset = lastY - ypos;
+	lastX = xpos;
+	lastY = ypos;
+
+	m_camera.processMouseMovement(xoffset, yoffset);
 }
 
-void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+void scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
 {
+	m_camera.processMouseScroll(static_cast<float>(yoffset));
 }

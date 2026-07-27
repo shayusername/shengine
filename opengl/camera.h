@@ -1,31 +1,44 @@
 #pragma once
-#include <GLFW/glfw3.h>
+
+#include <glad/glad.h>
+
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+enum movement {
+	FORWARD,
+	BACKWARD,
+	LEFT,
+	RIGHT
+};
+
+const float YAW = -90.f;
+const float PITCH = 0.f;
+const float SPEED = 2.5f;
+const float SENSITIVITY = 0.1f;
+const float ZOOM = 45.f;
 
 class camera
 {
 public:
-	camera(const unsigned int w, const unsigned int h);
+	camera(glm::vec3 pos = glm::vec3(0.f, 0.f, 0.f), glm::vec3 u = glm::vec3(0.f, 1.f, 0.f), float y = YAW, float p = PITCH);
+	camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p);
 
-	void mouseCallback(GLFWwindow* window, double xpos, double ypos);
-	void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
+	void processKeyboard(movement direction, float deltaTime);
+	void processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch = true);
+	void processMouseScroll(double yoffset);
 
 	// getters
-	glm::vec3 getPos() { return pos; }
+	glm::mat4 getViewMatrix() { return glm::lookAt(position, position + front, up); }
+	glm::vec3 getPos() { return position; }
 	glm::vec3 getFront() { return front; }
 	glm::vec3 getUp() { return up; }
-	float getFOV() { return fov; }
 
 private:
-	// create camera
-	glm::vec3 pos = glm::vec3(0.f, 0.f, 3.f);
-	glm::vec3 front = glm::vec3(0.f, 0.f, -1.f);
-	glm::vec3 up = glm::vec3(0.f, 1.f, 0.f);
+	void updateCamera();
 
-	// mouse movement
-	bool firstMouse = true;
-	float pitch, lastX, lastY;
-	float yaw = -90.f;
-	float fov = 45.f;
+	// create camera attributes
+	glm::vec3 position, front, up, right, worldUp;
+	float yaw, pitch, speed, sensitivity, zoom;
 };
-
