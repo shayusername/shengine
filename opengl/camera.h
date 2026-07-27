@@ -34,6 +34,7 @@ public:
 	glm::vec3 getPos() { return position; }
 	glm::vec3 getFront() { return front; }
 	glm::vec3 getUp() { return up; }
+	float getZoom() { return zoom; }
 
 private:
 	void updateCamera();

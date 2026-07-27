@@ -1,20 +1,32 @@
-#include "main.h"
+#pragma once
+#include <iostream>
+
+#include "shader.h"
+#include "camera.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height);
 void mouseCallback(GLFWwindow* window, double xpos, double ypos);
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset);
+void processInput(GLFWwindow* window);
 
 // window dimensions
 const unsigned int WIDTH = 800;
 const unsigned int HEIGHT = 800;
 
-// mouse movement
+// camera
+camera cam(glm::vec3(0.f, 0.f, 3.f));
+float lastX = WIDTH / 2.f;
+float lastY = HEIGHT / 2.f;
 bool firstMouse = true;
-float lastX, lastY;
 
-camera m_camera;
+// delta time
+float deltaTime = 0.f;
+float lastFrame = 0.f;
 
-main::main()
+int main()
 {
 	// initialise GLFW 
 	glfwInit();
@@ -28,28 +40,28 @@ main::main()
 	{
 		std::cout << "failed to create window" << std::endl;
 		glfwTerminate();
+		return -1;
 	}
 	glfwMakeContextCurrent(window);
 	glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
+	glfwSetCursorPosCallback(window, mouseCallback);
+	glfwSetScrollCallback(window, scrollCallback);
+
+	// hide cursor and capture it
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
 	// initialise GLAD
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
 		std::cout << "failed to initialise GLAD" << std::endl;
+		return -1;
 	}
 
-	// hide cursor and capture it
-	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-
-	// add callback functions for mouse movement and scrolling
-	glfwSetCursorPosCallback(window, mouseCallback);
-	glfwSetScrollCallback(window, scrollCallback);
-
-
+	// enable depth testing 
+	glEnable(GL_DEPTH_TEST);
 
 	// create shader 
-	shader m_shader("shader.vs", "shader.fs");
-
+	shader shader("shader.vs", "shader.fs");
 
 
 	// define vertices
@@ -111,8 +123,6 @@ main::main()
 		glm::vec3(-1.3f,  1.0f, -1.5f)
 	};
 
-
-
 	// RENDERING CODE
 	// create vertex buffer objects to store a large number of vertices
 	unsigned int VBO;
@@ -131,8 +141,6 @@ main::main()
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float))); // colour
 	glEnableVertexAttribArray(1);
-
-
 
 	// TEXTURE CODE
 	// create texture IDs
@@ -189,42 +197,27 @@ main::main()
 	stbi_image_free(data);
 
 	// tell opengl which texture unit each shader sampler belongs to
-	m_shader.use();
-	glUniform1i(glGetUniformLocation(m_shader.getID(), "texture1"), 0);
-	m_shader.setInt("texture2", 1);
-
-
+	shader.use();
+	shader.setInt("texture1", 0);
+	shader.setInt("texture2", 1);
 
 	// enable wireframe mode
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-	// enable depth testing 
-	glEnable(GL_DEPTH_TEST);
 
 	// render loop
 	while (!glfwWindowShouldClose(window))
 	{
+		// calculate delta time
+		float currentFrame = static_cast<float>(glfwGetTime());
+		deltaTime = currentFrame - lastFrame;
+		lastFrame = currentFrame;
+
 		processInput(window);
 
 		// clear depth buffer before each render iteration
 		glClearColor(0.05f, 0.05f, 0.05f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		// calculate delta time
-		float currentFrame = glfwGetTime();
-		deltaTime = currentFrame - lastFrame;
-		lastFrame = currentFrame;
-
-		// create view matrix
-		glm::mat4 view;
-		view = glm::lookAt(m_camera.getPos(), m_camera.getPos() + m_camera.getFront(), m_camera.getUp());
-		int viewMatrix = glGetUniformLocation(m_shader.getID(), "view");
-		glUniformMatrix4fv(viewMatrix, 1, GL_FALSE, glm::value_ptr(view));
-
-		// create projection matrix
-		glm::mat4 proj = glm::perspective(glm::radians(m_camera.getFOV()), (float)width / (float)height, 0.1f, 100.f);
-		int projMatrix = glGetUniformLocation(m_shader.getID(), "proj");
-		glUniformMatrix4fv(projMatrix, 1, GL_FALSE, glm::value_ptr(proj));
 
 		// bind and active textures
 		glActiveTexture(GL_TEXTURE0);
@@ -232,8 +225,18 @@ main::main()
 		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, texture2);
 
+		// active shader
+		shader.use();
+
+		// create projection matrix
+		glm::mat4 proj = glm::perspective(glm::radians(cam.getZoom()), (float)WIDTH / (float)HEIGHT, 0.1f, 100.f);
+		shader.setMat4("proj", proj);
+
+		// create view matrix
+		glm::mat4 view = cam.getViewMatrix();
+		shader.setMat4("view", view);
+
 		// render
-		m_shader.use();
 		glBindVertexArray(VAO);
 		// create all 10 cubes
 		for (unsigned int i = 0; i < 10; i++)
@@ -241,8 +244,8 @@ main::main()
 			glm::mat4 model = glm::mat4(1.f);
 			model = glm::translate(model, pos[i]);
 			float angle = 20.f * i;
-			model = glm::rotate(model, angle, glm::vec3(1.f, 0.3f, 0.f));
-			m_shader.setMat4("model", model);
+			model = glm::rotate(model, glm::radians(angle), glm::vec3(1.f, 0.3f, 0.5f));
+			shader.setMat4("model", model);
 			glDrawArrays(GL_TRIANGLES, 0, 36);
 		}
 
@@ -258,17 +261,15 @@ main::main()
 	glfwTerminate();
 }
 
-void main::processInput(GLFWwindow* window)
+void processInput(GLFWwindow* window)
 {
 	// handle input by closing on escape click
 	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
 
-	// camera input
-	float speed = 2.5f * deltaTime;
-	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) m_camera.getPos() += speed * m_camera.getFront();
-	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) m_camera.getPos() -= speed * m_camera.getFront();
-	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) m_camera.getPos() -= glm::normalize(glm::cross(m_camera.getFront(), m_camera.getUp())) * speed;
-	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) m_camera.getPos() += glm::normalize(glm::cross(m_camera.getFront(), m_camera.getUp())) * speed;
+	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cam.processKeyboard(FORWARD, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cam.processKeyboard(BACKWARD, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cam.processKeyboard(LEFT, deltaTime);
+	if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cam.processKeyboard(RIGHT, deltaTime);
 }
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height)
@@ -279,24 +280,27 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height)
 
 void mouseCallback(GLFWwindow* window, double xpos, double ypos)
 {
+	float x = static_cast<float>(xpos);
+	float y = static_cast<float>(ypos);
+
 	// check if first movement to circumvent from jumping
 	if (firstMouse)
 	{
-		lastX = xpos;
-		lastY = ypos;
+		lastX = x;
+		lastY = y;
 		firstMouse = false;
 	}
 
 	// calculate offset between last and current frames
-	float xoffset = xpos - lastX;
-	float yoffset = lastY - ypos;
-	lastX = xpos;
-	lastY = ypos;
+	float xoffset = x - lastX;
+	float yoffset = lastY - y;
+	lastX = x;
+	lastY = y;
 
-	m_camera.processMouseMovement(xoffset, yoffset);
+	cam.processMouseMovement(xoffset, yoffset);
 }
 
 void scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
 {
-	m_camera.processMouseScroll(static_cast<float>(yoffset));
+	cam.processMouseScroll(static_cast<float>(yoffset));
 }
