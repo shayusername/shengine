@@ -1,38 +1,37 @@
-#ifndef SHADER_H
-#define SHADER_H
-
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
+#pragma once
 #include <string>
-#include <fstream>
-#include <sstream>
-#include <iostream>
-
+#include <unordered_map>
+#include <glad/glad.h>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
 
-class shader
+namespace sh
 {
-public:
-	// constructor reads and builds the shader
-	shader(const char* vertexPath, const char* fragmentPath);
+	class Shader
+	{
+	public:
+		Shader(const std::string& vertexSource, const std::string& fragmentSource);
+		static Shader fromFiles(const std::string& vertexPath, const std::string& fragmentPath);
 
-	// use/active the shader
-	void use() { glUseProgram(id); }
+		~Shader();
+		Shader(const Shader&) = delete;
+		Shader& operator=(const Shader&) = delete;
+		Shader(Shader&& other) noexcept;
+		Shader& operator=(Shader&& other) noexcept;
 
-	// utility uniform functions
-	void setBool(const std::string& name, bool val) const { glUniform1i(glGetUniformLocation(id, name.c_str()), (int)val); }
-	void setInt(const std::string& name, int val) const { glUniform1i(glGetUniformLocation(id, name.c_str()), val); }
-	void setFloat(const std::string& name, float val) const { glUniform1f(glGetUniformLocation(id, name.c_str()), val); }
-	void setMat4(const std::string& name, glm::mat4 &mat) const { glUniformMatrix4fv(glGetUniformLocation(id, name.c_str()), 1, GL_FALSE, &mat[0][0]); }
+		void use() const;
+		unsigned int id() const { return m_id; }
 
-	// get shader id
-	unsigned int getID() const { return id; }
+		// the shader must be in use (call use() first) before setting uniforms
+		void setInt(const std::string& name, int value) const;
+		void setFloat(const std::string& name, float value) const;
+		void setVec3(const std::string& name, const glm::vec3& value) const;
+		void setVec4(const std::string& name, const glm::vec4& value) const;
+		void setMat4(const std::string& name, const glm::mat4& value) const;
 
-private:
-	// the program id
-	unsigned int id;
-};
+	private:
+		int location(const std::string& name) const;
 
-#endif
+		unsigned int m_id = 0;
+		mutable std::unordered_map<std::string, int> m_locations;
+	};
+}

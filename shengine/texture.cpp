@@ -1,0 +1,78 @@
+#include "texture.h"
+
+#include <memory>
+#include <stdexcept>
+#include <utility>
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+namespace sh
+{
+	Texture::Texture(const std::string& path, bool flipVertically)
+	{
+		stbi_set_flip_vertically_on_load(flipVertically);
+
+		int width, height, channels;
+		std::unique_ptr<unsigned char, decltype(&stbi_image_free)> data(
+			stbi_load(path.c_str(), &width, &height, &channels, 0), stbi_image_free);
+
+		if (!data)
+			throw std::runtime_error("failed to load texture '" + path + "': " + stbi_failure_reason());
+
+		upload(data.get(), width, height, channels);
+	}
+
+	Texture Texture::solid(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+	{
+		Texture t;
+		const unsigned char pixel[4] = { r, g, b, a };
+		t.upload(pixel, 1, 1, 4);
+		return t;
+	}
+
+	void Texture::upload(const unsigned char* data, int width, int height, int channels)
+	{
+		GLenum format;
+		switch (channels)
+		{
+		case 1: format = GL_RED;  break;
+		case 3: format = GL_RGB;  break;
+		case 4: format = GL_RGBA; break;
+		default: throw std::runtime_error("unsupported texture channel count: " + std::to_string(channels));
+		}
+
+		glGenTextures(1, &m_id);
+		glBindTexture(GL_TEXTURE_2D, m_id);
+
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);	// rows aren't guaranteed to be 4-byte aligned
+
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+		glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+		glGenerateMipmap(GL_TEXTURE_2D);
+	}
+
+	Texture::~Texture() { glDeleteTextures(1, &m_id); }
+
+	Texture::Texture(Texture&& o) noexcept : m_id(std::exchange(o.m_id, 0)) {}
+
+	Texture& Texture::operator=(Texture&& o) noexcept
+	{
+		if (this != &o)
+		{
+			glDeleteTextures(1, &m_id);
+			m_id = std::exchange(o.m_id, 0);
+		}
+		return *this;
+	}
+
+	void Texture::bind(unsigned int unit) const
+	{
+		glActiveTexture(GL_TEXTURE0 + unit);
+		glBindTexture(GL_TEXTURE_2D, m_id);
+	}
+}
