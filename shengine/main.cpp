@@ -202,7 +202,7 @@ int main()
 	shader.setInt("texture2", 1);
 
 	// enable wireframe mode
-	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
 
 	// render loop
