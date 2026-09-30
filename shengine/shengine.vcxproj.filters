@@ -94,5 +94,6 @@
     <None Include="shader.fs">
       <Filter>resource</Filter>
     </None>
+    <None Include="shengine.props" />
   </ItemGroup>
 </Project>
