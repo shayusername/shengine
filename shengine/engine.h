@@ -16,3 +16,4 @@
 #include "transform.h"
 #include "window.h"
 #include "light.h"
+#include "material.h"

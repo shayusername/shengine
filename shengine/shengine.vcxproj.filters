@@ -89,6 +89,9 @@
     <ClInclude Include="light.h">
       <Filter>include\engine</Filter>
     </ClInclude>
+    <ClInclude Include="material.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shader.vs">

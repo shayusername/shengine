@@ -3,6 +3,12 @@
 namespace
 {
 	constexpr float kLampSize = 0.2f;
+
+	glm::vec3 lampColour(const sh::Light& light)
+	{
+		const float peak = glm::max(light.diffuse.r, glm::max(light.diffuse.g, light.diffuse.b));
+		return peak > 0.f ? light.diffuse / peak : glm::vec3(0.f);
+	}
 }
 
 namespace sh
@@ -29,30 +35,36 @@ namespace sh
 		const glm::mat4 view = cam.getViewMatrix();
 		const glm::mat4 proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, 0.1f, 100.f);
 
-		// uniforms belong to a shader program, so each shader gets its own copy
 		m_shader.use();
 		m_shader.setMat4("view", view);
 		m_shader.setMat4("proj", proj);
 		m_shader.setVec3("viewPos", cam.getPos());
-		m_shader.setVec3("lightPos", light.position);
-		m_shader.setVec3("lightColour", light.colour);
-		m_shader.setFloat("ambientStrength", light.ambientStrength);
-		m_shader.setFloat("specularStrength", light.specularStrength);
+		m_shader.setVec3("light.position", light.position);
+		m_shader.setVec3("light.ambient", light.ambient);
+		m_shader.setVec3("light.diffuse", light.diffuse);
+		m_shader.setVec3("light.specular", light.specular);
 
 		m_lampShader.use();
 		m_lampShader.setMat4("view", view);
 		m_lampShader.setMat4("proj", proj);
 	}
 
+	void Renderer::applyMaterial(const Material& m)
+	{
+		m_shader.setVec3("material.ambient", m.ambient);
+		m_shader.setVec3("material.diffuse", m.diffuse);
+		m_shader.setVec3("material.specular", m.specular);
+		m_shader.setFloat("material.shininess", m.shininess);
+	}
+
 	void Renderer::draw(const Cube& cube)
 	{
 		const glm::mat4 model = cube.transform.matrix();
 
-		m_shader.use();		// now required: with two shaders we can't assume which one is active
+		m_shader.use();
 		m_shader.setMat4("model", model);
 		m_shader.setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(model))));
-		m_shader.setVec4("colour", cube.colour);
-		m_shader.setFloat("shininess", cube.shininess);
+		applyMaterial(cube.material);
 		(cube.texture ? *cube.texture : m_whiteTexture).bind(0);
 		m_cubeMesh.draw();
 	}
@@ -64,7 +76,7 @@ namespace sh
 
 		m_lampShader.use();
 		m_lampShader.setMat4("model", model);
-		m_lampShader.setVec3("lightColour", light.colour);
+		m_lampShader.setVec3("lightColour", lampColour(light));
 		m_cubeMesh.draw();
 	}
 

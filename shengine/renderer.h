@@ -8,6 +8,7 @@
 #include "mesh.h"
 #include "shader.h"
 #include "texture.h"
+#include "material.h"
 
 namespace sh
 {
@@ -23,6 +24,8 @@ namespace sh
 		void setWireframe(bool enabled);
 
 	private:
+		void applyMaterial(const Material& material);
+
 		Shader  m_shader;
 		Shader  m_lampShader;
 		Mesh    m_cubeMesh;

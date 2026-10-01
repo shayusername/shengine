@@ -4,14 +4,14 @@
 
 #include "texture.h"
 #include "transform.h"
+#include "material.h"
 
 namespace sh
 {
 	struct Cube
 	{
 		Transform transform;
-		glm::vec4 colour{ 1.f };
+		Material material;
 		std::shared_ptr<Texture> texture;
-		float shininess{ 32.f };
 	};
 }
