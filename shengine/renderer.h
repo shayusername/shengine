@@ -16,7 +16,7 @@ namespace sh
 		Renderer();
 
 		void clear(const glm::vec4& color) const;
-		void begin(const camera& cam, float aspectRatio);	// call once per frame before draw()
+		void begin(const Camera& cam, float aspectRatio);	// call once per frame before draw()
 		void draw(const Cube& cube);
 		void setWireframe(bool enabled);
 

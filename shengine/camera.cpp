@@ -1,68 +1,71 @@
 #include "camera.h"
 
-camera::camera(glm::vec3 pos, glm::vec3 u, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
+namespace sh
 {
-	position = pos;
-	worldUp = u;
-	yaw = y;
-	pitch = p;
-	updateCamera();
-}
+	Camera::Camera(glm::vec3 pos, glm::vec3 u, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
+	{
+		position = pos;
+		worldUp = u;
+		yaw = y;
+		pitch = p;
+		updateCamera();
+	}
 
-camera::camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
-{
-	position = glm::vec3(posX, posY, posZ);
-	worldUp = glm::vec3(upX, upY, upZ);
-	yaw = y;
-	pitch = p;
-	updateCamera();
-}
+	Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
+	{
+		position = glm::vec3(posX, posY, posZ);
+		worldUp = glm::vec3(upX, upY, upZ);
+		yaw = y;
+		pitch = p;
+		updateCamera();
+	}
 
-void camera::processKeyboard(movement direction, float deltaTime)
-{
-	// camera input
-	float velocity = speed * deltaTime;
-	if (direction == FORWARD) position += front * velocity;
-	if (direction == BACKWARD) position -= front * velocity;
-	if (direction == LEFT) position -= right * velocity;
-	if (direction == RIGHT) position += right * velocity;
-}
+	void Camera::processKeyboard(movement direction, float deltaTime)
+	{
+		// camera input
+		float velocity = speed * deltaTime;
+		if (direction == FORWARD) position += front * velocity;
+		if (direction == BACKWARD) position -= front * velocity;
+		if (direction == LEFT) position -= right * velocity;
+		if (direction == RIGHT) position += right * velocity;
+	}
 
-void camera::processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch)
-{
-	// apply sensitivity
-	xoffset *= sensitivity;
-	yoffset *= sensitivity;
+	void Camera::processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch)
+	{
+		// apply sensitivity
+		xoffset *= sensitivity;
+		yoffset *= sensitivity;
 
-	// add offset to pitch and yaw
-	yaw += xoffset;
-	pitch += yoffset;
+		// add offset to pitch and yaw
+		yaw += xoffset;
+		pitch += yoffset;
 
-	// add constraints 
-	if (pitch > 89.f) pitch = 89.f;
-	if (pitch < -89.f) pitch = -89.f;
+		// add constraints 
+		if (pitch > 89.f) pitch = 89.f;
+		if (pitch < -89.f) pitch = -89.f;
 
-	updateCamera();
-}
+		updateCamera();
+	}
 
-void camera::processMouseScroll(double yoffset)
-{
-	// create scrolling zoom
-	zoom -= (float)yoffset;
-	if (zoom < 1.f) zoom = 1.f;
-	if (zoom > 90.f) zoom = 90.f;
-}
+	void Camera::processMouseScroll(double yoffset)
+	{
+		// create scrolling zoom
+		zoom -= (float)yoffset;
+		if (zoom < 1.f) zoom = 1.f;
+		if (zoom > 90.f) zoom = 90.f;
+	}
 
-void camera::updateCamera()
-{
-	// calculate new front vector
-	glm::vec3 f;
-	f.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
-	f.y = sin(glm::radians(pitch));
-	f.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
-	front = glm::normalize(f);
+	void Camera::updateCamera()
+	{
+		// calculate new front vector
+		glm::vec3 f;
+		f.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+		f.y = sin(glm::radians(pitch));
+		f.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+		front = glm::normalize(f);
 
-	// calculate new up and right vectors
-	right = glm::normalize(glm::cross(front, worldUp));
-	up = glm::normalize(glm::cross(right, front));
+		// calculate new up and right vectors
+		right = glm::normalize(glm::cross(front, worldUp));
+		up = glm::normalize(glm::cross(right, front));
+	}
 }

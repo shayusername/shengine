@@ -54,7 +54,7 @@ namespace sh
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
 
-	void Renderer::begin(const camera& cam, float aspectRatio)
+	void Renderer::begin(const Camera& cam, float aspectRatio)
 	{
 		m_shader.use();
 		m_shader.setMat4("view", cam.getViewMatrix());
