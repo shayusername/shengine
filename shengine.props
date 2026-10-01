@@ -14,7 +14,7 @@
       <AdditionalDependencies>glfw3.lib;opengl32.lib;user32.lib;gdi32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
 	<PostBuildEvent>
-		<Command>xcopy /Y /I /Q "$(ShengineDir)shader.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineDir)shader.fs" "$(ProjectDir)shaders\"</Command>
+		<Command>xcopy /Y /I /Q "$(ShengineDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineDir)*.fs" "$(ProjectDir)shaders\"</Command>
 	</PostBuildEvent>
   </ItemDefinitionGroup>
 </Project>

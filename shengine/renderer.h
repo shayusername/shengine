@@ -1,29 +1,31 @@
 #pragma once
-#include <glm/glm.hpp>
 #include <string>
+#include <glm/glm.hpp>
 
 #include "camera.h"
 #include "cube.h"
+#include "light.h"
 #include "mesh.h"
 #include "shader.h"
 #include "texture.h"
 
 namespace sh
 {
-	// requires a live OpenGL context, so create a Window first.
 	class Renderer
 	{
 	public:
-		Renderer(const std::string& vertexPath = "shaders/shader.vs", const std::string& fragmentPath = "shaders/shader.fs");
+		explicit Renderer(const std::string& shaderDir = "shaders/");
 
-		void clear(const glm::vec4& color) const;
-		void begin(const Camera& cam, float aspectRatio);	// call once per frame before draw()
-		void draw(const Cube& cube);
+		void clear(const glm::vec4& colour) const;
+		void begin(const Camera& cam, float aspectRatio, const Light& light);	// once per frame
+		void draw(const Cube& cube);	// lit
+		void draw(const Light& light);	// draws the lamp cube (unlit)
 		void setWireframe(bool enabled);
 
 	private:
 		Shader  m_shader;
-		Mesh    m_cubeMesh;		// one mesh shared by every cube
-		Texture m_whiteTexture;	// bound for untextured cubes so the shader needs no branch
+		Shader  m_lampShader;
+		Mesh    m_cubeMesh;
+		Texture m_whiteTexture;
 	};
 }

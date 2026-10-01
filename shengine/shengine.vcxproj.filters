@@ -86,6 +86,9 @@
     <ClInclude Include="engine.h">
       <Filter>include</Filter>
     </ClInclude>
+    <ClInclude Include="light.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shader.vs">
@@ -94,6 +97,11 @@
     <None Include="shader.fs">
       <Filter>resource</Filter>
     </None>
-    <None Include="shengine.props" />
+    <None Include="lamp.fs">
+      <Filter>resource</Filter>
+    </None>
+    <None Include="lamp.vs">
+      <Filter>resource</Filter>
+    </None>
   </ItemGroup>
 </Project>

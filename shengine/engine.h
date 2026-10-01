@@ -15,3 +15,4 @@
 #include "texture.h"
 #include "transform.h"
 #include "window.h"
+#include "light.h"

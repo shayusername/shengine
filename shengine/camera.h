@@ -33,7 +33,7 @@ namespace sh
 
 		// getters
 		glm::mat4 getViewMatrix() const { return glm::lookAt(position, position + front, up); }
-		glm::vec3 getPos() { return position; }
+		glm::vec3 getPos() const { return position; }
 		glm::vec3 getFront() { return front; }
 		glm::vec3 getUp() { return up; }
 		float getZoom() const { return zoom; }

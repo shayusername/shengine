@@ -102,5 +102,6 @@ namespace sh
 	void Shader::setFloat(const std::string& n, float v) const { glUniform1f(location(n), v); }
 	void Shader::setVec3(const std::string& n, const glm::vec3& v) const { glUniform3fv(location(n), 1, glm::value_ptr(v)); }
 	void Shader::setVec4(const std::string& n, const glm::vec4& v) const { glUniform4fv(location(n), 1, glm::value_ptr(v)); }
+	void Shader::setMat3(const std::string& n, const glm::mat3& v) const { glUniformMatrix3fv(location(n), 1, GL_FALSE, glm::value_ptr(v)); }
 	void Shader::setMat4(const std::string& n, const glm::mat4& v) const { glUniformMatrix4fv(location(n), 1, GL_FALSE, glm::value_ptr(v)); }
 }

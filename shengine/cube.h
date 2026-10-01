@@ -12,5 +12,6 @@ namespace sh
 		Transform transform;
 		glm::vec4 colour{ 1.f };
 		std::shared_ptr<Texture> texture;
+		float shininess{ 32.f };
 	};
 }
