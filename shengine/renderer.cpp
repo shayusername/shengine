@@ -1,45 +1,9 @@
 #include "renderer.h"
 
-namespace
-{
-	constexpr const char* kVertexSource = R"glsl(
-#version 330 core
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aNormal;
-layout (location = 2) in vec2 aTexCoord;
-
-out vec2 TexCoord;
-
-uniform mat4 model;
-uniform mat4 view;
-uniform mat4 proj;
-
-void main()
-{
-	TexCoord = aTexCoord;
-	gl_Position = proj * view * model * vec4(aPos, 1.0);
-}
-)glsl";
-
-	constexpr const char* kFragmentSource = R"glsl(
-#version 330 core
-in vec2 TexCoord;
-out vec4 FragColour;
-
-uniform sampler2D tex;
-uniform vec4 colour;
-
-void main()
-{
-	FragColour = texture(tex, TexCoord) * colour;
-}
-)glsl";
-}
-
 namespace sh
 {
-	Renderer::Renderer()
-		: m_shader(kVertexSource, kFragmentSource)
+	Renderer::Renderer(const std::string& vertexPath, const std::string& fragmentPath)
+		: m_shader(Shader::fromFiles(vertexPath, fragmentPath))
 		, m_cubeMesh(Mesh::createCube())
 		, m_whiteTexture(Texture::solid(255, 255, 255))
 	{

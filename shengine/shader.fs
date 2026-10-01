@@ -1,12 +1,11 @@
 #version 330 core
-out vec4 fragCol;
+in vec2 TexCoord;
+out vec4 FragColour;
 
-in vec2 tex;
+uniform sampler2D tex;
+uniform vec4 colour;
 
-uniform sampler2D texture1;
-uniform sampler2D texture2;
-
-void main() 
-{ 
-	fragCol =  mix(texture(texture1, tex), texture(texture2, tex), 0.2f);
+void main()
+{
+	FragColour = texture(tex, TexCoord) * colour;
 }

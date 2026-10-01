@@ -1,5 +1,6 @@
 #pragma once
 #include <glm/glm.hpp>
+#include <string>
 
 #include "camera.h"
 #include "cube.h"
@@ -13,7 +14,7 @@ namespace sh
 	class Renderer
 	{
 	public:
-		Renderer();
+		Renderer(const std::string& vertexPath = "shaders/shader.vs", const std::string& fragmentPath = "shaders/shader.fs");
 
 		void clear(const glm::vec4& color) const;
 		void begin(const Camera& cam, float aspectRatio);	// call once per frame before draw()

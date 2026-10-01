@@ -37,8 +37,8 @@ namespace sh
 		yoffset *= sensitivity;
 
 		// add offset to pitch and yaw
-		yaw += xoffset;
-		pitch += yoffset;
+		yaw += static_cast<float>(xoffset);
+		pitch += static_cast<float>(yoffset);
 
 		// add constraints 
 		if (pitch > 89.f) pitch = 89.f;
