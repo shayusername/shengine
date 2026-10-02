@@ -4,10 +4,16 @@ namespace
 {
 	constexpr float kLampSize = 0.2f;
 
-	glm::vec3 lampColour(const sh::Light& light)
+	// must match the numbers the fragment shader checks for lightType
+	constexpr int kDirectional = 0;
+	constexpr int kPoint = 1;
+	constexpr int kSpot = 2;
+
+	// the lamp shows the light's hue at full brightness
+	glm::vec3 lampColour(const glm::vec3& diffuse)
 	{
-		const float peak = glm::max(light.diffuse.r, glm::max(light.diffuse.g, light.diffuse.b));
-		return peak > 0.f ? light.diffuse / peak : glm::vec3(0.f);
+		const float peak = glm::max(diffuse.r, glm::max(diffuse.g, diffuse.b));
+		return peak > 0.f ? diffuse / peak : glm::vec3(0.f);
 	}
 }
 
@@ -31,7 +37,7 @@ namespace sh
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
 
-	void Renderer::begin(const Camera& cam, float aspectRatio, const Light& light)
+	void Renderer::setCamera(const Camera& cam, float aspectRatio)
 	{
 		const glm::mat4 view = cam.getViewMatrix();
 		const glm::mat4 proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, 0.1f, 100.f);
@@ -40,14 +46,57 @@ namespace sh
 		m_shader.setMat4("view", view);
 		m_shader.setMat4("proj", proj);
 		m_shader.setVec3("viewPos", cam.getPos());
-		m_shader.setVec3("light.position", light.position);
-		m_shader.setVec3("light.ambient", light.ambient);
-		m_shader.setVec3("light.diffuse", light.diffuse);
-		m_shader.setVec3("light.specular", light.specular);
 
 		m_lampShader.use();
 		m_lampShader.setMat4("view", view);
 		m_lampShader.setMat4("proj", proj);
+	}
+
+	void Renderer::begin(const Camera& cam, float aspectRatio, const DirectionalLight& light)
+	{
+		setCamera(cam, aspectRatio);
+
+		m_shader.use();		// setCamera left the lamp shader active
+		m_shader.setInt("lightType", kDirectional);
+		m_shader.setVec3("dirLight.direction", light.direction);
+		m_shader.setVec3("dirLight.ambient", light.ambient);
+		m_shader.setVec3("dirLight.diffuse", light.diffuse);
+		m_shader.setVec3("dirLight.specular", light.specular);
+	}
+
+	void Renderer::begin(const Camera& cam, float aspectRatio, const PointLight& light)
+	{
+		setCamera(cam, aspectRatio);
+
+		m_shader.use();
+		m_shader.setInt("lightType", kPoint);
+		m_shader.setVec3("pointLight.position", light.position);
+		m_shader.setVec3("pointLight.ambient", light.ambient);
+		m_shader.setVec3("pointLight.diffuse", light.diffuse);
+		m_shader.setVec3("pointLight.specular", light.specular);
+		m_shader.setFloat("pointLight.constant", light.constant);
+		m_shader.setFloat("pointLight.linear", light.linear);
+		m_shader.setFloat("pointLight.quadratic", light.quadratic);
+	}
+
+	void Renderer::begin(const Camera& cam, float aspectRatio, const SpotLight& light)
+	{
+		setCamera(cam, aspectRatio);
+
+		m_shader.use();
+		m_shader.setInt("lightType", kSpot);
+		m_shader.setVec3("spotLight.position", light.position);
+		m_shader.setVec3("spotLight.direction", light.direction);
+		m_shader.setVec3("spotLight.ambient", light.ambient);
+		m_shader.setVec3("spotLight.diffuse", light.diffuse);
+		m_shader.setVec3("spotLight.specular", light.specular);
+		m_shader.setFloat("spotLight.constant", light.constant);
+		m_shader.setFloat("spotLight.linear", light.linear);
+		m_shader.setFloat("spotLight.quadratic", light.quadratic);
+
+		// the shader compares cosines, so convert the angles once here instead of per fragment
+		m_shader.setFloat("spotLight.cutOff", glm::cos(glm::radians(light.innerAngle)));
+		m_shader.setFloat("spotLight.outerCutOff", glm::cos(glm::radians(light.outerAngle)));
 	}
 
 	void Renderer::applyMaterial(const Material& m)
@@ -72,16 +121,19 @@ namespace sh
 		m_cubeMesh.draw();
 	}
 
-	void Renderer::draw(const Light& light)
+	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)
 	{
-		glm::mat4 model = glm::translate(glm::mat4(1.f), light.position);
+		glm::mat4 model = glm::translate(glm::mat4(1.f), position);
 		model = glm::scale(model, glm::vec3(kLampSize));
 
 		m_lampShader.use();
 		m_lampShader.setMat4("model", model);
-		m_lampShader.setVec3("lightColour", lampColour(light));
+		m_lampShader.setVec3("lightColour", lampColour(diffuse));
 		m_cubeMesh.draw();
 	}
+
+	void Renderer::draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
+	void Renderer::draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
 
 	void Renderer::setWireframe(bool enabled)
 	{

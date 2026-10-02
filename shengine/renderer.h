@@ -18,13 +18,21 @@ namespace sh
 		explicit Renderer(const std::string& shaderDir = "shaders/");
 
 		void clear(const glm::vec4& colour) const;
-		void begin(const Camera& cam, float aspectRatio, const Light& light);	// once per frame
-		void draw(const Cube& cube);	// lit
-		void draw(const Light& light);	// draws the lamp cube (unlit)
+
+		// call once per frame
+		void begin(const Camera& cam, float aspectRatio, const DirectionalLight& light);
+		void begin(const Camera& cam, float aspectRatio, const PointLight& light);
+		void begin(const Camera& cam, float aspectRatio, const SpotLight& light);
+
+		void draw(const Cube& cube); // lit
+		void draw(const PointLight& light);
+		void draw(const SpotLight& light);
 		void setWireframe(bool enabled);
 
 	private:
+		void setCamera(const Camera& cam, float aspectRatio);
 		void applyMaterial(const Material& material);
+		void drawLamp(const glm::vec3& position, const glm::vec3& diffuse);
 
 		Shader  m_shader;
 		Shader  m_lampShader;
