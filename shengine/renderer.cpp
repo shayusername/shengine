@@ -21,7 +21,8 @@ namespace sh
 	{
 		glEnable(GL_DEPTH_TEST);
 		m_shader.use();
-		m_shader.setInt("tex", 0);
+		m_shader.setInt("material.diffuseMap", 0);
+		m_shader.setInt("material.specularMap", 1);
 	}
 
 	void Renderer::clear(const glm::vec4& c) const
@@ -55,6 +56,9 @@ namespace sh
 		m_shader.setVec3("material.diffuse", m.diffuse);
 		m_shader.setVec3("material.specular", m.specular);
 		m_shader.setFloat("material.shininess", m.shininess);
+
+		(m.diffuseMap ? *m.diffuseMap : m_whiteTexture).bind(0);
+		(m.specularMap ? *m.specularMap : m_whiteTexture).bind(1);
 	}
 
 	void Renderer::draw(const Cube& cube)
@@ -65,7 +69,6 @@ namespace sh
 		m_shader.setMat4("model", model);
 		m_shader.setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(model))));
 		applyMaterial(cube.material);
-		(cube.texture ? *cube.texture : m_whiteTexture).bind(0);
 		m_cubeMesh.draw();
 	}
 

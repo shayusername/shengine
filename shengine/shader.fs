@@ -11,6 +11,8 @@ struct Material
 	vec3 diffuse;
 	vec3 specular;
 	float shininess;
+	sampler2D diffuseMap;
+	sampler2D specularMap;
 };
 
 struct Light
@@ -21,32 +23,29 @@ struct Light
 	vec3 specular;
 };
 
-uniform sampler2D tex;
 uniform Material material;
 uniform Light light;
 uniform vec3 viewPos;
 
 void main()
 {
-	vec4 texel = texture(tex, TexCoord);
+	vec4 diffuseSample = texture(material.diffuseMap, TexCoord);
+	vec3 specularSample = texture(material.specularMap, TexCoord).rgb;
 
 	vec3 norm     = normalize(Normal);
 	vec3 lightDir = normalize(light.position - FragPos);
 	vec3 viewDir  = normalize(viewPos - FragPos);
 
-	// ambient: light's ambient intensity x material's ambient colour
-	vec3 ambient = light.ambient * material.ambient;
+	// the diffuse map supplies the surface colour for both ambient and diffuse light
+	vec3 ambient = light.ambient * material.ambient * diffuseSample.rgb;
 
-	// diffuse: same angle-based falloff as before
 	float diff = max(dot(norm, lightDir), 0.0);
-	vec3 diffuse = light.diffuse * (diff * material.diffuse);
+	vec3 diffuse = light.diffuse * (diff * material.diffuse * diffuseSample.rgb);
 
-	// specular: highlight colour now comes from the material
+	// the specular map decides, per pixel, how strong the highlight is
 	vec3 reflectDir = reflect(-lightDir, norm);
 	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-	vec3 specular = light.specular * (spec * material.specular);
+	vec3 specular = light.specular * (spec * material.specular * specularSample);
 
-	// the texture tints the surface colour (ambient + diffuse); the highlight is left untextured
-	vec3 result = (ambient + diffuse) * texel.rgb + specular;
-	FragColour = vec4(result, texel.a);
+	FragColour = vec4(ambient + diffuse + specular, diffuseSample.a);
 }

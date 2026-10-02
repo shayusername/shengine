@@ -37,6 +37,7 @@ namespace sh
 		switch (channels)
 		{
 		case 1: format = GL_RED;  break;
+		case 2: format = GL_RG;   break;
 		case 3: format = GL_RGB;  break;
 		case 4: format = GL_RGBA; break;
 		default: throw std::runtime_error("unsupported texture channel count: " + std::to_string(channels));
@@ -45,7 +46,18 @@ namespace sh
 		glGenTextures(1, &m_id);
 		glBindTexture(GL_TEXTURE_2D, m_id);
 
-		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);	// rows aren't guaranteed to be 4-byte aligned
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+		if (channels == 1)
+		{
+			const GLint swizzle[4] = { GL_RED, GL_RED, GL_RED, GL_ONE };
+			glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+		}
+		else if (channels == 2)
+		{
+			const GLint swizzle[4] = { GL_RED, GL_RED, GL_RED, GL_GREEN };
+			glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+		}
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
