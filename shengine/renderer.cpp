@@ -123,15 +123,23 @@ namespace sh
 		(m.specularMap ? *m.specularMap : m_whiteTexture).bind(1);
 	}
 
-	void Renderer::draw(const Cube& cube)
+	void Renderer::drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model)
 	{
-		const glm::mat4 model = cube.transform.matrix();
-
 		m_shader.use();
 		m_shader.setMat4("model", model);
 		m_shader.setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(model))));
-		applyMaterial(cube.material);
-		m_cubeMesh.draw();
+		applyMaterial(material);
+		mesh.draw();
+	}
+
+	void Renderer::draw(const Cube& cube)
+	{
+		drawMesh(m_cubeMesh, cube.material, cube.transform.matrix());
+	}
+
+	void Renderer::draw(const Mesh& mesh, const Transform& transform)
+	{
+		drawMesh(mesh, mesh.material, transform.matrix());
 	}
 
 	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)

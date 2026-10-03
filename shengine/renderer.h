@@ -21,6 +21,7 @@ namespace sh
 		void begin(const Camera& cam, float aspectRatio, const LightSet& lights);
 
 		void draw(const Cube& cube);
+		void draw(const Mesh& mesh, const Transform& transform = Transform{});
 		void draw(const PointLight& light);
 		void draw(const SpotLight& light);
 		void setWireframe(bool enabled);
@@ -28,6 +29,7 @@ namespace sh
 	private:
 		void setCamera(const Camera& cam, float aspectRatio);
 		void applyMaterial(const Material& material);
+		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
 		void drawLamp(const glm::vec3& position, const glm::vec3& diffuse);
 
 		Shader  m_shader;
