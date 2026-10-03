@@ -148,7 +148,7 @@
   <ItemGroup>
     <ClInclude Include="camera.h" />
     <ClInclude Include="cube.h" />
-    <ClInclude Include="engine.h" />
+    <ClInclude Include="shengine.h" />
     <ClInclude Include="light.h" />
     <ClInclude Include="material.h" />
     <ClInclude Include="mesh.h" />

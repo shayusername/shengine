@@ -83,7 +83,7 @@
     <ClInclude Include="window.h">
       <Filter>include\engine</Filter>
     </ClInclude>
-    <ClInclude Include="engine.h">
+    <ClInclude Include="shengine.h">
       <Filter>include</Filter>
     </ClInclude>
     <ClInclude Include="light.h">

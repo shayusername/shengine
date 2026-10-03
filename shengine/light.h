@@ -41,4 +41,17 @@ namespace sh
 		float innerAngle{ 12.5f };
 		float outerAngle{ 17.5f };
 	};
+
+	// glsl arrays need a fixed size at compile time
+	constexpr int kMaxDirectionalLights = 2;
+	constexpr int kMaxPointLights = 8;
+	constexpr int kMaxSpotLights = 4;
+
+	// everything that lights a frame
+	struct LightSet
+	{
+		std::vector<DirectionalLight> directional;
+		std::vector<PointLight> points;
+		std::vector<SpotLight> spots;
+	};
 }

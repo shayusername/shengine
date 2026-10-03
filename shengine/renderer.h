@@ -18,13 +18,9 @@ namespace sh
 		explicit Renderer(const std::string& shaderDir = "shaders/");
 
 		void clear(const glm::vec4& colour) const;
+		void begin(const Camera& cam, float aspectRatio, const LightSet& lights);
 
-		// call once per frame
-		void begin(const Camera& cam, float aspectRatio, const DirectionalLight& light);
-		void begin(const Camera& cam, float aspectRatio, const PointLight& light);
-		void begin(const Camera& cam, float aspectRatio, const SpotLight& light);
-
-		void draw(const Cube& cube); // lit
+		void draw(const Cube& cube);
 		void draw(const PointLight& light);
 		void draw(const SpotLight& light);
 		void setWireframe(bool enabled);

@@ -5,6 +5,10 @@ in vec2 TexCoord;
 
 out vec4 FragColour;
 
+#define MAX_DIR_LIGHTS   2
+#define MAX_POINT_LIGHTS 8
+#define MAX_SPOT_LIGHTS  4
+
 struct Material
 {
 	vec3 ambient;
@@ -44,24 +48,21 @@ struct SpotLight
 	float constant;
 	float linear;
 	float quadratic;
-	float cutOff;		// cosine of the inner angle
-	float outerCutOff;	// cosine of the outer angle
+	float cutOff;
+	float outerCutOff;
 };
 
-// which light is active; these numbers must match the constants in renderer.cpp
-uniform int lightType;	// 0 = directional, 1 = point, 2 = spot
-
 uniform Material material;
-uniform DirLight dirLight;
-uniform PointLight pointLight;
-uniform SpotLight spotLight;
 uniform vec3 viewPos;
 
-// the phong maths shared by every light type.
-//   lightDir:    unit vector from the fragment TOWARDS the light
-//   attenuation: distance falloff, applied to all three components
-//   intensity:   spotlight cone factor, applied to diffuse + specular only,
-//                so the area outside the cone keeps a little ambient light
+uniform int numDirLights;
+uniform int numPointLights;
+uniform int numSpotLights;
+
+uniform DirLight dirLights[MAX_DIR_LIGHTS];
+uniform PointLight pointLights[MAX_POINT_LIGHTS];
+uniform SpotLight spotLights[MAX_SPOT_LIGHTS];
+
 vec3 shade(vec3 lightDir, vec3 lightAmbient, vec3 lightDiffuse, vec3 lightSpecular,
            float attenuation, float intensity,
            vec3 norm, vec3 viewDir, vec3 diffuseTex, vec3 specularTex)
@@ -84,7 +85,6 @@ float attenuate(float constant, float linear, float quadratic, float dist)
 
 vec3 calcDirLight(DirLight light, vec3 norm, vec3 viewDir, vec3 diffuseTex, vec3 specularTex)
 {
-	// the stored direction is where the light travels; we need the way back towards it
 	vec3 lightDir = normalize(-light.direction);
 	return shade(lightDir, light.ambient, light.diffuse, light.specular,
 	             1.0, 1.0, norm, viewDir, diffuseTex, specularTex);
@@ -104,9 +104,8 @@ vec3 calcSpotLight(SpotLight light, vec3 norm, vec3 viewDir, vec3 diffuseTex, ve
 	vec3 lightDir = normalize(toLight);
 	float att = attenuate(light.constant, light.linear, light.quadratic, length(toLight));
 
-	// theta: cosine of the angle between "fragment -> light" and "light -> where it points" (negated)
 	float theta = dot(lightDir, normalize(-light.direction));
-	float epsilon = max(light.cutOff - light.outerCutOff, 0.0001);	// guards against dividing by zero
+	float epsilon = max(light.cutOff - light.outerCutOff, 0.0001);
 	float intensity = clamp((theta - light.outerCutOff) / epsilon, 0.0, 1.0);
 
 	return shade(lightDir, light.ambient, light.diffuse, light.specular,
@@ -121,13 +120,16 @@ void main()
 	vec3 norm = normalize(Normal);
 	vec3 viewDir = normalize(viewPos - FragPos);
 
-	vec3 result;
-	if (lightType == 0)
-		result = calcDirLight(dirLight, norm, viewDir, diffuseSample.rgb, specularSample);
-	else if (lightType == 1)
-		result = calcPointLight(pointLight, norm, viewDir, diffuseSample.rgb, specularSample);
-	else
-		result = calcSpotLight(spotLight, norm, viewDir, diffuseSample.rgb, specularSample);
+	vec3 result = vec3(0.0);
+
+	for (int i = 0; i < min(numDirLights, MAX_DIR_LIGHTS); i++)
+		result += calcDirLight(dirLights[i], norm, viewDir, diffuseSample.rgb, specularSample);
+
+	for (int i = 0; i < min(numPointLights, MAX_POINT_LIGHTS); i++)
+		result += calcPointLight(pointLights[i], norm, viewDir, diffuseSample.rgb, specularSample);
+
+	for (int i = 0; i < min(numSpotLights, MAX_SPOT_LIGHTS); i++)
+		result += calcSpotLight(spotLights[i], norm, viewDir, diffuseSample.rgb, specularSample);
 
 	FragColour = vec4(result, diffuseSample.a);
 }

@@ -4,16 +4,22 @@ namespace
 {
 	constexpr float kLampSize = 0.2f;
 
-	// must match the numbers the fragment shader checks for lightType
-	constexpr int kDirectional = 0;
-	constexpr int kPoint = 1;
-	constexpr int kSpot = 2;
-
 	// the lamp shows the light's hue at full brightness
 	glm::vec3 lampColour(const glm::vec3& diffuse)
 	{
 		const float peak = glm::max(diffuse.r, glm::max(diffuse.g, diffuse.b));
 		return peak > 0.f ? diffuse / peak : glm::vec3(0.f);
+	}
+
+	// builds the prefix used to address one struct inside a uniform array
+	std::string element(const char* array, int index)
+	{
+		return std::string(array) + "[" + std::to_string(index) + "].";
+	}
+
+	int clampCount(std::size_t count, int maxCount)
+	{
+		return static_cast<int>(std::min(count, static_cast<std::size_t>(maxCount)));
 	}
 }
 
@@ -52,51 +58,58 @@ namespace sh
 		m_lampShader.setMat4("proj", proj);
 	}
 
-	void Renderer::begin(const Camera& cam, float aspectRatio, const DirectionalLight& light)
+	void Renderer::begin(const Camera& cam, float aspectRatio, const LightSet& lights)
 	{
 		setCamera(cam, aspectRatio);
-
-		m_shader.use();		// setCamera left the lamp shader active
-		m_shader.setInt("lightType", kDirectional);
-		m_shader.setVec3("dirLight.direction", light.direction);
-		m_shader.setVec3("dirLight.ambient", light.ambient);
-		m_shader.setVec3("dirLight.diffuse", light.diffuse);
-		m_shader.setVec3("dirLight.specular", light.specular);
-	}
-
-	void Renderer::begin(const Camera& cam, float aspectRatio, const PointLight& light)
-	{
-		setCamera(cam, aspectRatio);
-
 		m_shader.use();
-		m_shader.setInt("lightType", kPoint);
-		m_shader.setVec3("pointLight.position", light.position);
-		m_shader.setVec3("pointLight.ambient", light.ambient);
-		m_shader.setVec3("pointLight.diffuse", light.diffuse);
-		m_shader.setVec3("pointLight.specular", light.specular);
-		m_shader.setFloat("pointLight.constant", light.constant);
-		m_shader.setFloat("pointLight.linear", light.linear);
-		m_shader.setFloat("pointLight.quadratic", light.quadratic);
-	}
 
-	void Renderer::begin(const Camera& cam, float aspectRatio, const SpotLight& light)
-	{
-		setCamera(cam, aspectRatio);
+		// anything past the array limits is ignored
+		const int numDir = clampCount(lights.directional.size(), kMaxDirectionalLights);
+		const int numPoint = clampCount(lights.points.size(), kMaxPointLights);
+		const int numSpot = clampCount(lights.spots.size(), kMaxSpotLights);
 
-		m_shader.use();
-		m_shader.setInt("lightType", kSpot);
-		m_shader.setVec3("spotLight.position", light.position);
-		m_shader.setVec3("spotLight.direction", light.direction);
-		m_shader.setVec3("spotLight.ambient", light.ambient);
-		m_shader.setVec3("spotLight.diffuse", light.diffuse);
-		m_shader.setVec3("spotLight.specular", light.specular);
-		m_shader.setFloat("spotLight.constant", light.constant);
-		m_shader.setFloat("spotLight.linear", light.linear);
-		m_shader.setFloat("spotLight.quadratic", light.quadratic);
+		m_shader.setInt("numDirLights", numDir);
+		m_shader.setInt("numPointLights", numPoint);
+		m_shader.setInt("numSpotLights", numSpot);
 
-		// the shader compares cosines, so convert the angles once here instead of per fragment
-		m_shader.setFloat("spotLight.cutOff", glm::cos(glm::radians(light.innerAngle)));
-		m_shader.setFloat("spotLight.outerCutOff", glm::cos(glm::radians(light.outerAngle)));
+		for (int i = 0; i < numDir; i++)
+		{
+			const DirectionalLight& l = lights.directional[i];
+			const std::string p = element("dirLights", i);
+			m_shader.setVec3(p + "direction", l.direction);
+			m_shader.setVec3(p + "ambient", l.ambient);
+			m_shader.setVec3(p + "diffuse", l.diffuse);
+			m_shader.setVec3(p + "specular", l.specular);
+		}
+
+		for (int i = 0; i < numPoint; i++)
+		{
+			const PointLight& l = lights.points[i];
+			const std::string p = element("pointLights", i);
+			m_shader.setVec3(p + "position", l.position);
+			m_shader.setVec3(p + "ambient", l.ambient);
+			m_shader.setVec3(p + "diffuse", l.diffuse);
+			m_shader.setVec3(p + "specular", l.specular);
+			m_shader.setFloat(p + "constant", l.constant);
+			m_shader.setFloat(p + "linear", l.linear);
+			m_shader.setFloat(p + "quadratic", l.quadratic);
+		}
+
+		for (int i = 0; i < numSpot; i++)
+		{
+			const SpotLight& l = lights.spots[i];
+			const std::string p = element("spotLights", i);
+			m_shader.setVec3(p + "position", l.position);
+			m_shader.setVec3(p + "direction", l.direction);
+			m_shader.setVec3(p + "ambient", l.ambient);
+			m_shader.setVec3(p + "diffuse", l.diffuse);
+			m_shader.setVec3(p + "specular", l.specular);
+			m_shader.setFloat(p + "constant", l.constant);
+			m_shader.setFloat(p + "linear", l.linear);
+			m_shader.setFloat(p + "quadratic", l.quadratic);
+			m_shader.setFloat(p + "cutOff", glm::cos(glm::radians(l.innerAngle)));
+			m_shader.setFloat(p + "outerCutOff", glm::cos(glm::radians(l.outerAngle)));
+		}
 	}
 
 	void Renderer::applyMaterial(const Material& m)
