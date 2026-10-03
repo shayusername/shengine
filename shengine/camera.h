@@ -6,11 +6,13 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include "input.h"
+
 enum movement {
 	FORWARD,
 	BACKWARD,
 	LEFT,
-	RIGHT
+	RIGHT,
 };
 
 const float YAW = -90.f;
@@ -28,6 +30,7 @@ namespace sh
 		Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p);
 
 		void processKeyboard(movement direction, float deltaTime);
+		void processInput(const Input& input, float deltaTime);
 		void processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch = true);
 		void processMouseScroll(double yoffset);
 

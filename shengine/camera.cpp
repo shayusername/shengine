@@ -30,6 +30,19 @@ namespace sh
 		if (direction == RIGHT) position += right * velocity;
 	}
 
+	void Camera::processInput(const Input& input, float deltaTime)
+	{
+		const glm::vec3 move = input.moveAxis();
+		const float velocity = speed * deltaTime;
+		position += front * (move.y * velocity);
+		position += right * (move.x * velocity);
+		position += up * (move.z * velocity);
+
+		const glm::vec2 look = input.mouseDelta();
+		processMouseMovement(look.x, look.y);
+		processMouseScroll(input.scrollDelta());
+	}
+
 	void Camera::processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch)
 	{
 		// apply sensitivity

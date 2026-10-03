@@ -139,6 +139,7 @@
   <ItemGroup>
     <ClCompile Include="camera.cpp" />
     <ClCompile Include="glad.c" />
+    <ClCompile Include="input.cpp" />
     <ClCompile Include="mesh.cpp" />
     <ClCompile Include="renderer.cpp" />
     <ClCompile Include="shader.cpp" />
@@ -148,6 +149,8 @@
   <ItemGroup>
     <ClInclude Include="camera.h" />
     <ClInclude Include="cube.h" />
+    <ClInclude Include="input.h" />
+    <ClInclude Include="keys.h" />
     <ClInclude Include="shengine.h" />
     <ClInclude Include="light.h" />
     <ClInclude Include="material.h" />

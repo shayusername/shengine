@@ -82,13 +82,15 @@ namespace sh
 	}
 
 	// ---- built-in movement ----
-	glm::vec2 Input::moveAxis() const
+	glm::vec3 Input::moveAxis() const
 	{
-		glm::vec2 axis(0.f);
+		glm::vec3 axis(0.f);
 		if (isKeyPressed(Key::D)) axis.x += 1.f;
 		if (isKeyPressed(Key::A)) axis.x -= 1.f;
 		if (isKeyPressed(Key::W)) axis.y += 1.f;
 		if (isKeyPressed(Key::S)) axis.y -= 1.f;
+		if (isKeyPressed(Key::Space)) axis.z += 1.f;
+		if (isKeyPressed(Key::LeftShift)) axis.z -= 1.f;
 
 		// normalise
 		if (glm::length(axis) > 1.f) axis = glm::normalize(axis);

@@ -32,7 +32,7 @@ namespace sh
 		float scrollDelta() const { return m_scrollDelta; }				// wheel movement this frame
 
 		// built-in movement
-		glm::vec2 moveAxis() const;
+		glm::vec3 moveAxis() const;
 
 	private:
 		friend class Window;
