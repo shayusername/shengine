@@ -18,6 +18,7 @@ namespace sh
 		explicit Renderer(const std::string& shaderDir = "shaders/");
 
 		void clear(const glm::vec4& colour) const;
+		void begin(const Camera& cam, float aspectRatio);
 		void begin(const Camera& cam, float aspectRatio, const LightSet& lights);
 
 		void draw(const Cube& cube);
