@@ -17,3 +17,5 @@
 #include "window.h"
 #include "light.h"
 #include "material.h"
+#include "keys.h"
+#include "input.h"

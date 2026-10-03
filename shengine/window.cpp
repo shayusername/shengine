@@ -1,6 +1,5 @@
 #include "window.h"
-
-#include <stdexcept>
+#include "input.h"
 
 namespace sh
 {
@@ -23,6 +22,10 @@ namespace sh
 			throw std::runtime_error("failed to create window");
 		}
 		glfwMakeContextCurrent(m_window);
+
+		// remember presses that start and end between two polls
+		glfwSetInputMode(m_window, GLFW_STICKY_KEYS, GLFW_TRUE);
+		glfwSetInputMode(m_window, GLFW_STICKY_MOUSE_BUTTONS, GLFW_TRUE);
 
 		// the destructor doesn't run if a constructor throws, so clean up by hand
 		if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
@@ -71,6 +74,8 @@ namespace sh
 		double now = glfwGetTime();
 		m_deltaTime = static_cast<float>(now - m_lastFrameTime);
 		m_lastFrameTime = now;
+
+		if (m_input) m_input->update();
 	}
 
 	void Window::endFrame() { glfwSwapBuffers(m_window); }
@@ -82,10 +87,12 @@ namespace sh
 
 	bool Window::isKeyDown(int key) const { return glfwGetKey(m_window, key) == GLFW_PRESS; }
 
+	bool Window::isMouseButtonDown(int button) const { return glfwGetMouseButton(m_window, button) == GLFW_PRESS; }
+
 	void Window::setCursorCaptured(bool captured)
 	{
 		glfwSetInputMode(m_window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
-		m_firstMouse = true;	// avoids a jump when capture toggles
+		m_firstMouse = true; // avoids a jump when capture toggles
 	}
 
 	void Window::onResize(int width, int height)

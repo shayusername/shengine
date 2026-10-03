@@ -3,9 +3,12 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
+#include <stdexcept>
 
 namespace sh
 {
+	class Input;
+
 	class Window
 	{
 	public:
@@ -18,20 +21,26 @@ namespace sh
 		bool isOpen() const;
 		void close();
 
-		void beginFrame();	// polls events, updates delta time and per-frame input
-		void endFrame();	// swaps buffers
+		void beginFrame();
+		void endFrame();
 
 		float deltaTime() const { return m_deltaTime; }
 		int width() const { return m_width; }
 		int height() const { return m_height; }
 		float aspectRatio() const;
 
-		bool isKeyDown(int glfwKey) const;
-		glm::vec2 mouseDelta() const { return m_mouseDelta; }	// this frame; +y is up
-		float scrollDelta() const { return m_scrollDelta; }		// this frame
 		void setCursorCaptured(bool captured);
 
 	private:
+		friend class Input;
+
+		// raw input access
+		bool isKeyDown(int glfwKey) const;
+		bool isMouseButtonDown(int glfwButton) const;
+		glm::vec2 mousePosition() const { return glm::vec2(m_lastMouse); }
+		glm::vec2 mouseDelta() const { return m_mouseDelta; }
+		float scrollDelta() const { return m_scrollDelta; }
+
 		void onResize(int width, int height);
 		void onMouseMove(double x, double y);
 		void onScroll(double yOffset);
@@ -47,5 +56,7 @@ namespace sh
 		float m_scrollDelta = 0.f;
 		glm::dvec2 m_lastMouse{ 0.0 };
 		bool m_firstMouse = true;
+
+		Input* m_input = nullptr;
 	};
 }
