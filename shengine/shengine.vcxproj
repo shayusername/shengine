@@ -137,39 +137,39 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="camera.cpp" />
-    <ClCompile Include="glad.c" />
-    <ClCompile Include="input.cpp" />
-    <ClCompile Include="mesh.cpp" />
-    <ClCompile Include="model.cpp" />
-    <ClCompile Include="renderer.cpp" />
-    <ClCompile Include="shader.cpp" />
-    <ClCompile Include="texture.cpp" />
-    <ClCompile Include="window.cpp" />
+    <ClCompile Include="src/camera.cpp" />
+    <ClCompile Include="external/glad/src/glad.c" />
+    <ClCompile Include="src/input.cpp" />
+    <ClCompile Include="src/mesh.cpp" />
+    <ClCompile Include="src/model.cpp" />
+    <ClCompile Include="src/renderer.cpp" />
+    <ClCompile Include="src/shader.cpp" />
+    <ClCompile Include="src/texture.cpp" />
+    <ClCompile Include="src/window.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="camera.h" />
-    <ClInclude Include="cube.h" />
-    <ClInclude Include="input.h" />
-    <ClInclude Include="keys.h" />
-    <ClInclude Include="model.h" />
-    <ClInclude Include="shengine.h" />
-    <ClInclude Include="light.h" />
-    <ClInclude Include="material.h" />
-    <ClInclude Include="mesh.h" />
-    <ClInclude Include="renderer.h" />
-    <ClInclude Include="resource.h" />
-    <ClInclude Include="shader.h" />
-    <ClInclude Include="stb_image.h" />
-    <ClInclude Include="texture.h" />
-    <ClInclude Include="transform.h" />
-    <ClInclude Include="window.h" />
+    <ClInclude Include="include/engine/camera.h" />
+    <ClInclude Include="include/engine/cube.h" />
+    <ClInclude Include="include/engine/input.h" />
+    <ClInclude Include="include/engine/keys.h" />
+    <ClInclude Include="include/engine/model.h" />
+    <ClInclude Include="include/shengine.h" />
+    <ClInclude Include="include/engine/light.h" />
+    <ClInclude Include="include/engine/material.h" />
+    <ClInclude Include="include/engine/mesh.h" />
+    <ClInclude Include="include/engine/renderer.h" />
+    <ClInclude Include="include/engine/resource.h" />
+    <ClInclude Include="include/engine/shader.h" />
+    <ClInclude Include="external/stb/stb_image.h" />
+    <ClInclude Include="include/engine/texture.h" />
+    <ClInclude Include="include/engine/transform.h" />
+    <ClInclude Include="include/engine/window.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="lamp.fs" />
-    <None Include="lamp.vs" />
-    <None Include="shader.fs" />
-    <None Include="shader.vs" />
+    <None Include="resources/lamp.fs" />
+    <None Include="resources/lamp.vs" />
+    <None Include="resources/shader.fs" />
+    <None Include="resources/shader.vs" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
