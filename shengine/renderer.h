@@ -9,6 +9,7 @@
 #include "shader.h"
 #include "texture.h"
 #include "material.h"
+#include "model.h"
 
 namespace sh
 {
@@ -23,6 +24,7 @@ namespace sh
 
 		void draw(const Cube& cube);
 		void draw(const Mesh& mesh, const Transform& transform = Transform{});
+		void draw(const Model& model, const Transform& transform = Transform{});
 		void draw(const PointLight& light);
 		void draw(const SpotLight& light);
 		void setWireframe(bool enabled);

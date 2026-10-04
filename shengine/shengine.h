@@ -19,3 +19,4 @@
 #include "material.h"
 #include "keys.h"
 #include "input.h"
+#include "model.h"

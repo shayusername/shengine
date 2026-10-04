@@ -156,6 +156,12 @@ namespace sh
 		drawMesh(mesh, mesh.material, transform.matrix());
 	}
 
+	void Renderer::draw(const Model& model, const Transform& transform)
+	{
+		const glm::mat4 matrix = transform.matrix();
+		for (const Mesh& mesh : model.meshes()) drawMesh(mesh, mesh.material, matrix);
+	}
+
 	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)
 	{
 		glm::mat4 model = glm::translate(glm::mat4(1.f), position);

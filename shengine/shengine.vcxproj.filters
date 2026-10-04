@@ -54,6 +54,9 @@
     <ClCompile Include="input.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="model.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="camera.h">
@@ -99,6 +102,9 @@
       <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="input.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="model.h">
       <Filter>include\engine</Filter>
     </ClInclude>
   </ItemGroup>
