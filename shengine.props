@@ -2,8 +2,10 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <ShengineDir>C:\Users\shay\source\repos\shengine\shengine\</ShengineDir>
+    <ShengineShaderDir>C:\Users\shay\source\repos\shengine\shengine\include\engine\shaders\</ShengineShaderDir>
     <OpenGLDir>C:\OpenGL\</OpenGLDir>
   </PropertyGroup>
+
   <ItemDefinitionGroup>
     <ClCompile>
       <AdditionalIncludeDirectories>$(ShengineDir);$(OpenGLDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -13,10 +15,11 @@
       <AdditionalLibraryDirectories>$(OpenGLDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>glfw3.lib;opengl32.lib;user32.lib;gdi32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
-	  <PostBuildEvent>
-		  <Command>xcopy /Y /I /Q "$(ShengineDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineDir)*.fs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(OpenGLDir)bin\assimp*.dll" "$(OutDir)"</Command>
-	  </PostBuildEvent>
+    <PostBuildEvent>
+      <Command>xcopy /Y /I /Q "$(ShengineShaderDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.fs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(OpenGLDir)bin\assimp*.dll" "$(OutDir)"</Command>
+    </PostBuildEvent>
   </ItemDefinitionGroup>
+
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <Link>
       <AdditionalDependencies>assimp-vc143-mtd.lib;freetyped.lib;%(AdditionalDependencies)</AdditionalDependencies>
