@@ -24,102 +24,131 @@
     <Filter Include="external\stb">
       <UniqueIdentifier>{d1d3d35e-8b18-4cf3-ae37-d27d842af2d4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="resource">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    <Filter Include="include\engine\shaders">
+      <UniqueIdentifier>{56f29b12-0995-4a28-9e3b-6f925141b2b7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src/camera.cpp">
+    <ClCompile Include="src\font.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/input.cpp">
+    <ClCompile Include="src\text_mesh.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/mesh.cpp">
+    <ClCompile Include="src\text.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/model.cpp">
+    <ClCompile Include="src\text_renderer.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/renderer.cpp">
+    <ClCompile Include="src\camera.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/shader.cpp">
+    <ClCompile Include="external\glad\src\glad.c">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/texture.cpp">
+    <ClCompile Include="src\input.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src/window.cpp">
+    <ClCompile Include="src\mesh.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="external/glad/src/glad.c">
-      <Filter>external\glad\src</Filter>
+    <ClCompile Include="src\model.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\renderer.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\shader.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\texture.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window.cpp">
+      <Filter>src</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="include/shengine.h">
+    <ClInclude Include="include\engine\font.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\text_mesh.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\text.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\text_renderer.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\camera.h">
       <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="external/stb/stb_image.h">
-      <Filter>external\stb</Filter>
+    <ClInclude Include="include\engine\cube.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/camera.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\input.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/cube.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\keys.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/input.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\model.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/keys.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\shengine.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/light.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\light.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/material.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\material.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/mesh.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\mesh.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/model.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\renderer.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/renderer.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\resource.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/resource.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\shader.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/shader.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="external\stb\stb_image.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/texture.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\texture.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/transform.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\transform.h">
+      <Filter>include</Filter>
     </ClInclude>
-    <ClInclude Include="include/engine/window.h">
-      <Filter>include\engine</Filter>
+    <ClInclude Include="include\engine\window.h">
+      <Filter>include</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="resources/lamp.fs">
-      <Filter>resource</Filter>
+    <None Include="include\engine\shaders\lamp.vs">
+      <Filter>include\engine\shaders</Filter>
     </None>
-    <None Include="resources/lamp.vs">
-      <Filter>resource</Filter>
+    <None Include="include\engine\shaders\lamp.fs">
+      <Filter>include\engine\shaders</Filter>
     </None>
-    <None Include="resources/shader.fs">
-      <Filter>resource</Filter>
+    <None Include="include\engine\shaders\shader.fs">
+      <Filter>include\engine\shaders</Filter>
     </None>
-    <None Include="resources/shader.vs">
-      <Filter>resource</Filter>
+    <None Include="include\engine\shaders\shader.vs">
+      <Filter>include\engine\shaders</Filter>
+    </None>
+    <None Include="include\engine\shaders\text.fs">
+      <Filter>include\engine\shaders</Filter>
+    </None>
+    <None Include="include\engine\shaders\text.vs">
+      <Filter>include\engine\shaders</Filter>
     </None>
   </ItemGroup>
 </Project>

@@ -30,6 +30,7 @@ namespace sh
 		, m_lampShader(Shader::fromFiles(shaderDir + "lamp.vs", shaderDir + "lamp.fs"))
 		, m_cubeMesh(Mesh::createCube())
 		, m_whiteTexture(Texture::solid(255, 255, 255))
+		, m_text(shaderDir)
 	{
 		glEnable(GL_DEPTH_TEST);
 		m_shader.use();
@@ -45,17 +46,21 @@ namespace sh
 
 	void Renderer::setCamera(const Camera& cam, float aspectRatio)
 	{
-		const glm::mat4 view = cam.getViewMatrix();
-		const glm::mat4 proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, 0.1f, 100.f);
+		m_view = cam.getViewMatrix();
+		m_proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, 0.1f, 100.f);
+
+		GLint viewport[4];
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		m_screenSize = glm::vec2(static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
 
 		m_shader.use();
-		m_shader.setMat4("view", view);
-		m_shader.setMat4("proj", proj);
+		m_shader.setMat4("view", m_view);
+		m_shader.setMat4("proj", m_proj);
 		m_shader.setVec3("viewPos", cam.getPos());
 
 		m_lampShader.use();
-		m_lampShader.setMat4("view", view);
-		m_lampShader.setMat4("proj", proj);
+		m_lampShader.setMat4("view", m_view);
+		m_lampShader.setMat4("proj", m_proj);
 	}
 
 	void Renderer::begin(const Camera& cam, float aspectRatio)
@@ -172,9 +177,6 @@ namespace sh
 		m_lampShader.setVec3("lightColour", lampColour(diffuse));
 		m_cubeMesh.draw();
 	}
-
-	void Renderer::draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
-	void Renderer::draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
 
 	void Renderer::setWireframe(bool enabled)
 	{

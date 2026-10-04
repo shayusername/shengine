@@ -31,6 +31,23 @@ namespace sh
 		return t;
 	}
 
+	Texture Texture::fromGrey(const unsigned char* data, int width, int height)
+	{
+		Texture t;
+		glGenTextures(1, &t.m_id);
+		glBindTexture(GL_TEXTURE_2D, t.m_id);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // one byte per pixel
+
+		// a glyph's edge must never pull in pixels from the other side of the atlas
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); // no mipmaps: glyphs are drawn near 1:1
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, data);
+		return t;
+	}
+
 	void Texture::upload(const unsigned char* data, int width, int height, int channels)
 	{
 		GLenum format;

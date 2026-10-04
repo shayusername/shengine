@@ -9,6 +9,7 @@ namespace sh
 	public:
 		explicit Texture(const std::string& path, bool flipVertically = true);
 		static Texture solid(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);
+		static Texture fromGrey(const unsigned char* data, int width, int height);
 
 		~Texture();
 		Texture(const Texture&) = delete;

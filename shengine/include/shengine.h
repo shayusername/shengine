@@ -20,3 +20,5 @@
 #include "engine/keys.h"
 #include "engine/input.h"
 #include "engine/model.h"
+#include "engine/font.h"
+#include "engine/text.h"

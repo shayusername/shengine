@@ -10,6 +10,8 @@
 #include "texture.h"
 #include "material.h"
 #include "model.h"
+#include "text.h"
+#include "text_renderer.h"
 
 namespace sh
 {
@@ -25,8 +27,10 @@ namespace sh
 		void draw(const Cube& cube);
 		void draw(const Mesh& mesh, const Transform& transform = Transform{});
 		void draw(const Model& model, const Transform& transform = Transform{});
-		void draw(const PointLight& light);
-		void draw(const SpotLight& light);
+		void draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
+		void draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
+		void draw(const Text& text) { m_text.drawWorld(text, m_view, m_proj); }
+		void draw(const UIText& text) { m_text.drawUI(text, m_screenSize); } // call this last
 		void setWireframe(bool enabled);
 
 	private:
@@ -39,5 +43,9 @@ namespace sh
 		Shader  m_lampShader;
 		Mesh    m_cubeMesh;
 		Texture m_whiteTexture;
+		TextRenderer m_text;
+		glm::mat4 m_view{ 1.f };
+		glm::mat4 m_proj{ 1.f };
+		glm::vec2 m_screenSize{ 0.f };
 	};
 }
