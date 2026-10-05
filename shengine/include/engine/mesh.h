@@ -38,9 +38,6 @@ namespace sh
 
 		Material material;
 
-		static Mesh createCube(); // unit cube centred on the origin
-		static Mesh createPlane(float size = 1.f, float uvRepeat = 1.f); // flat square in XZ, facing up
-
 	private:
 		void setup();
 		void release();

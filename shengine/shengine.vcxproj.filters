@@ -44,9 +44,6 @@
     <ClCompile Include="src\camera.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="external\glad\src\glad.c">
-      <Filter>src</Filter>
-    </ClCompile>
     <ClCompile Include="src\input.cpp">
       <Filter>src</Filter>
     </ClCompile>
@@ -68,6 +65,30 @@
     <ClCompile Include="src\window.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="external\glad\src\glad.c">
+      <Filter>external\glad\src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game_object.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\noise.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\plane.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\primitives.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\quad.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sphere.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\tri.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\engine\font.h">
@@ -82,53 +103,74 @@
     <ClInclude Include="include\engine\text_renderer.h">
       <Filter>include\engine</Filter>
     </ClInclude>
+    <ClInclude Include="include\engine\window.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
     <ClInclude Include="include\engine\camera.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\cube.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\input.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\keys.h">
-      <Filter>include</Filter>
-    </ClInclude>
-    <ClInclude Include="include\engine\model.h">
-      <Filter>include</Filter>
-    </ClInclude>
-    <ClInclude Include="include\shengine.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\light.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\material.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\mesh.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\model.h">
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\renderer.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\resource.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\shader.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
-    <ClInclude Include="external\stb\stb_image.h">
-      <Filter>include</Filter>
+    <ClInclude Include="include\shengine.h">
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\texture.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\transform.h">
-      <Filter>include</Filter>
+      <Filter>include\engine</Filter>
     </ClInclude>
-    <ClInclude Include="include\engine\window.h">
-      <Filter>include</Filter>
+    <ClInclude Include="external\stb\stb_image.h">
+      <Filter>external\stb</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\game_object.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\noise.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\plane.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\primitives.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\quad.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\sphere.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\tri.h">
+      <Filter>include\engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
