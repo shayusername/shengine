@@ -80,9 +80,6 @@
     <ClCompile Include="src\primitives.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\quad.cpp">
-      <Filter>src</Filter>
-    </ClCompile>
     <ClCompile Include="src\sphere.cpp">
       <Filter>src</Filter>
     </ClCompile>

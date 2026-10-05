@@ -146,7 +146,6 @@
     <ClCompile Include="src\noise.cpp" />
     <ClCompile Include="src\plane.cpp" />
     <ClCompile Include="src\primitives.cpp" />
-    <ClCompile Include="src\quad.cpp" />
     <ClCompile Include="src\renderer.cpp" />
     <ClCompile Include="src\shader.cpp" />
     <ClCompile Include="src\sphere.cpp" />
