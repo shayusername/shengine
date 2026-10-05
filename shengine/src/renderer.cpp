@@ -28,7 +28,7 @@ namespace sh
 	Renderer::Renderer(const std::string& shaderDir)
 		: m_shader(Shader::fromFiles(shaderDir + "shader.vs", shaderDir + "shader.fs"))
 		, m_lampShader(Shader::fromFiles(shaderDir + "lamp.vs", shaderDir + "lamp.fs"))
-		, m_cubeMesh(Mesh::createCube())
+		, m_cubeMesh(primitives::cube())
 		, m_whiteTexture(Texture::solid(255, 255, 255))
 		, m_text(shaderDir)
 	{
@@ -151,9 +151,10 @@ namespace sh
 		mesh.draw();
 	}
 
-	void Renderer::draw(const Cube& cube)
+	void Renderer::draw(const GameObject& object)
 	{
-		drawMesh(m_cubeMesh, cube.material, cube.transform.matrix());
+		if (!object.visible) return;
+		drawMesh(object.mesh(), object.material, object.transform.matrix());
 	}
 
 	void Renderer::draw(const Mesh& mesh, const Transform& transform)
@@ -175,7 +176,7 @@ namespace sh
 		m_lampShader.use();
 		m_lampShader.setMat4("model", model);
 		m_lampShader.setVec3("lightColour", lampColour(diffuse));
-		m_cubeMesh.draw();
+		m_cubeMesh->draw();
 	}
 
 	void Renderer::setWireframe(bool enabled)

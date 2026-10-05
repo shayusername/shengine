@@ -3,7 +3,8 @@
 #include <glm/glm.hpp>
 
 #include "camera.h"
-#include "cube.h"
+#include "game_object.h"
+#include "primitives.h"
 #include "light.h"
 #include "mesh.h"
 #include "shader.h"
@@ -24,7 +25,7 @@ namespace sh
 		void begin(const Camera& cam, float aspectRatio);
 		void begin(const Camera& cam, float aspectRatio, const LightSet& lights);
 
-		void draw(const Cube& cube);
+		void draw(const GameObject& object);
 		void draw(const Mesh& mesh, const Transform& transform = Transform{});
 		void draw(const Model& model, const Transform& transform = Transform{});
 		void draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
@@ -39,9 +40,9 @@ namespace sh
 		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
 		void drawLamp(const glm::vec3& position, const glm::vec3& diffuse);
 
-		Shader  m_shader;
-		Shader  m_lampShader;
-		Mesh    m_cubeMesh;
+		Shader m_shader;
+		Shader m_lampShader;
+		std::shared_ptr<const Mesh> m_cubeMesh;
 		Texture m_whiteTexture;
 		TextRenderer m_text;
 		glm::mat4 m_view{ 1.f };
