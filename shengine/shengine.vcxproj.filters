@@ -139,9 +139,6 @@
     <ClInclude Include="include\engine\shader.h">
       <Filter>include\engine</Filter>
     </ClInclude>
-    <ClInclude Include="include\shengine.h">
-      <Filter>include\engine</Filter>
-    </ClInclude>
     <ClInclude Include="include\engine\texture.h">
       <Filter>include\engine</Filter>
     </ClInclude>
@@ -171,6 +168,9 @@
     </ClInclude>
     <ClInclude Include="include\engine\tri.h">
       <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\shengine.h">
+      <Filter>include</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
