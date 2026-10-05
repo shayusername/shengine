@@ -1,15 +1,14 @@
 #pragma once
-#include <memory>
-#include <glm/glm.hpp>
-
-#include "transform.h"
-#include "material.h"
+#include "game_object.h"
+#include "primitives.h"
 
 namespace sh
 {
-	struct Cube
+	class Cube : public GameObject
 	{
-		Transform transform;
-		Material material;
+	public:
+		// 3d shape with 8 corners
+		explicit Cube(Transform t = {}, Material m = {}) 
+			: GameObject(primitives::cube(), Bounds{ glm::vec3(-0.5f), glm::vec3(0.5f) }, ColliderShape::Box, std::move(t), std::move(m)) {}
 	};
 }
