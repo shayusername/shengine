@@ -1,8 +1,8 @@
 #pragma once
+#include <functional>
 #include <memory>
+#include <string>
 #include <glm/glm.hpp>
-#include <algorithm>
-#include <limits>
 
 #include "material.h"
 #include "mesh.h"
@@ -10,10 +10,8 @@
 
 namespace sh
 {
-	inline constexpr float kGravity = -9.81f;
-	inline constexpr float kMaxPhysicsStep = 0.05f;
+	class GameObject;
 
-	// an axis aligned box
 	struct Bounds
 	{
 		glm::vec3 min{ 0.f };
@@ -23,18 +21,53 @@ namespace sh
 		glm::vec3 size() const { return max - min; }
 	};
 
-	enum class ColliderShape { Box, Sphere, Triangle, Heightfield };
+	enum class ColliderShape { Box, Sphere, Heightfield };
 
-	// per object phyiscs state
+	struct Collider
+	{
+		ColliderShape shape = ColliderShape::Box;
+		glm::vec3 centre{ 0.f };
+		glm::vec3 halfSize{ 0.f };
+		float radius = 0.f;
+	};
+
+	struct SurfaceSample
+	{
+		float height = 0.f;
+		glm::vec3 normal{ 0.f, 1.f, 0.f };
+	};
+
 	struct Physics
 	{
-		bool enabled = false;
+		bool enabled = false; // master switch
 		bool useGravity = true;
-		bool collisions = true;
-		bool isStatic = false;
-		float mass = 1.f;
+		bool collisions = true;	// takes part in collision detection (solid or trigger)
+		bool isStatic = false; // never moved by the simulation (you can still move it yourself)
+		bool isTrigger = false;	// detects overlaps and fires events, but nothing is pushed
+
+		float mass = 1.f; // matters when two movable objects meet
+		float bounciness = 0.f; // 0 = no bounce, 1 = perfect
+		float friction = 0.5f; // the geometric mean of the two touching objects is used
+		float drag = 0.f; // air resistance per second
+
+		unsigned int layer = 1; // which group this object is in
+		unsigned int mask = ~0u; // which groups it collides with
+
 		glm::vec3 velocity{ 0.f };
+		glm::vec3 force{ 0.f }; // accumulated by addForce(), consumed by the world each frame
+		bool grounded = false; // set by the world: something solid is underneath
 	};
+
+	struct Collision
+	{
+		GameObject* other = nullptr;
+		glm::vec3 normal{ 0.f }; // the direction the object is pushed out
+		float penetration = 0.f;
+		glm::vec3 relativeVelocity{ 0.f }; // self's velocity minus other's, just before impact
+		float impactSpeed = 0.f; // how hard it hit
+	};
+
+	using CollisionCallback = std::function<void(GameObject& self, const Collision& collision)>;
 
 	class GameObject
 	{
@@ -42,22 +75,38 @@ namespace sh
 		Transform transform;
 		Material material;
 		bool visible = true;
+		std::string tag; // a label for your own logic
 		Physics physics;
+
+		// collision events, set them to your own lambdas
+		CollisionCallback onCollisionEnter, onCollisionStay, onCollisionExit; // solid contacts
+		CollisionCallback onTriggerEnter, onTriggerStay, onTriggerExit;	// when either object is a trigger
 
 		virtual ~GameObject() = default;
 
-		// physics
-		void enablePhysics(bool gravity = true, bool collisions = true);
-		void makeStatic();
-		void disablePhysics() { physics = Physics{}; }
+		// one-call setups
+		void enablePhysics(bool gravity = true, bool collisions = true); // a normal movable solid body
+		void makeStatic(); // solid and immovable
+		void makeTrigger();	// an invisible to physics zone
+		void disablePhysics(); // back to a plain object
 
-		void update(float dt);
+		void addForce(const glm::vec3& force); // push for this frame
+		void addImpulse(const glm::vec3& impulse); // instant change of velocity, scaled by mass
+		bool isGrounded() const { return physics.grounded; }
 
 		// geometry
 		const Mesh& mesh() const { return *m_mesh; }
-		const Bounds& localBounds() const { return m_localBounds; }
-		Bounds worldBounds() const;
+		const Bounds& localBounds() const { return m_localBounds; }	// in the object's own space
+		Bounds worldBounds() const;	// the box around it after the full transform
 		ColliderShape colliderShape() const { return m_colliderShape; }
+		Collider collider() const; // the world-space collision shape
+
+		// returns false if worldX, worldZ is off the surface.
+		virtual bool sampleSurface(float worldX, float worldZ, SurfaceSample& out) const
+		{
+			(void)worldX; (void)worldZ; (void)out;
+			return false;
+		}
 
 	protected:
 		GameObject(std::shared_ptr<const Mesh> mesh, const Bounds& localBounds, ColliderShape shape, Transform transform, Material material);
