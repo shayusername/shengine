@@ -84,29 +84,67 @@ namespace sh
 		rebuild();
 	}
 
-	std::optional<float> Plane::heightAt(float worldX, float worldZ) const
+	std::optional<Plane::Cell> Plane::locate(float worldX, float worldZ) const
 	{
+		// world -> the plane's own units (position and scale only), then -> grid coordinates 0..cells
 		const float lx = (worldX - transform.position.x) / transform.scale.x;
 		const float lz = (worldZ - transform.position.z) / transform.scale.z;
 		const float gx = (lx / m_settings.width + 0.5f) * m_settings.cellsX;
 		const float gz = (lz / m_settings.depth + 0.5f) * m_settings.cellsZ;
 
-		if (gx < 0.f || gz < 0.f || gx > m_settings.cellsX || gz > m_settings.cellsZ) return std::nullopt;
+		if (gx < 0.f || gz < 0.f || gx > m_settings.cellsX || gz > m_settings.cellsZ)
+			return std::nullopt;
 
-		const int x0 = std::min(static_cast<int>(gx), m_settings.cellsX - 1);
-		const int z0 = std::min(static_cast<int>(gz), m_settings.cellsZ - 1);
-		const float tx = gx - x0;
-		const float tz = gz - z0;
+		Cell cell;
+		cell.x0 = std::min(static_cast<int>(gx), m_settings.cellsX - 1);
+		cell.z0 = std::min(static_cast<int>(gz), m_settings.cellsZ - 1);
+		cell.tx = gx - cell.x0;
+		cell.tz = gz - cell.z0;
+		return cell;
+	}
+
+	std::optional<float> Plane::heightAt(float worldX, float worldZ) const
+	{
+		const std::optional<Cell> cell = locate(worldX, worldZ);
+		if (!cell) return std::nullopt;
 
 		const int vx = m_settings.cellsX + 1;
-		const float h00 = m_heights[static_cast<size_t>(z0) * vx + x0];
-		const float h10 = m_heights[static_cast<size_t>(z0) * vx + x0 + 1];
-		const float h01 = m_heights[static_cast<size_t>(z0 + 1) * vx + x0];
-		const float h11 = m_heights[static_cast<size_t>(z0 + 1) * vx + x0 + 1];
-
-		// each cell is two triangles split along the (0,0)-(1,1) diagonal
-		const float h = (tz >= tx) ? h00 + (tz - tx) * (h01 - h00) + tx * (h11 - h00) : h00 + tz * (h11 - h00) + (tx - tz) * (h10 - h00);
+		auto at = [&](int dx, int dz) { return m_heights[static_cast<size_t>(cell->z0 + dz) * vx + cell->x0 + dx]; };
+		const float h00 = at(0, 0), h10 = at(1, 0), h01 = at(0, 1), h11 = at(1, 1);
+		const float h = (cell->tz >= cell->tx) ? h00 + (cell->tz - cell->tx) * (h01 - h00) + cell->tx * (h11 - h00)
+			: h00 + cell->tz * (h11 - h00) + (cell->tx - cell->tz) * (h10 - h00);
 
 		return transform.position.y + transform.scale.y * h;
+	}
+
+	std::optional<glm::vec3> Plane::normalAt(float worldX, float worldZ) const
+	{
+		const std::optional<Cell> cell = locate(worldX, worldZ);
+		if (!cell) return std::nullopt;
+
+		const int vx = m_settings.cellsX + 1;
+		auto at = [&](int dx, int dz) { return m_heights[static_cast<size_t>(cell->z0 + dz) * vx + cell->x0 + dx]; };
+
+		// the cell's four corners in world-sized units, relative to its first corner
+		const float dx = m_settings.width / m_settings.cellsX * std::abs(transform.scale.x);
+		const float dz = m_settings.depth / m_settings.cellsZ * std::abs(transform.scale.z);
+		const float s = transform.scale.y;
+		const glm::vec3 p00(0.f, s * at(0, 0), 0.f), p10(dx, s * at(1, 0), 0.f);
+		const glm::vec3 p01(0.f, s * at(0, 1), dz), p11(dx, s * at(1, 1), dz);
+
+		// the same triangle split as the mesh and as heightAt
+		glm::vec3 n = (cell->tz >= cell->tx) ? glm::cross(p01 - p00, p11 - p00) : glm::cross(p11 - p00, p10 - p00);
+		if (n.y < 0.f) n = -n;
+		return glm::normalize(n);
+	}
+
+	bool Plane::sampleSurface(float worldX, float worldZ, SurfaceSample& out) const
+	{
+		const std::optional<float> height = heightAt(worldX, worldZ);
+		if (!height) return false;
+
+		out.height = *height;
+		out.normal = *normalAt(worldX, worldZ);	// the point is on the plane, so this has a value
+		return true;
 	}
 }

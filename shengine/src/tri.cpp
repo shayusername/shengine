@@ -17,8 +17,8 @@ namespace
 namespace sh
 {
 	Tri::Tri(Transform t, Material m)
-		: GameObject(primitives::tri(), Bounds{ glm::vec3(-0.5f, -0.5f, 0.f), glm::vec3(0.5f, 0.5f, 0.f) }, ColliderShape::Triangle, std::move(t), std::move(m)) {}
+		: GameObject(primitives::tri(), Bounds{ glm::vec3(-0.5f, -0.5f, 0.f), glm::vec3(0.5f, 0.5f, 0.f) }, ColliderShape::Box, std::move(t), std::move(m)) {}
 
 	Tri::Tri(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, Transform t, Material m)
-		: GameObject(customMesh(a, b, c), boundsOf(a, b, c), ColliderShape::Triangle, std::move(t), std::move(m)) {}
+		: GameObject(customMesh(a, b, c), boundsOf(a, b, c), ColliderShape::Box, std::move(t), std::move(m)) {}
 }

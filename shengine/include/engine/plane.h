@@ -37,6 +37,8 @@ namespace sh
 
 		// getters
 		std::optional<float> heightAt(float worldX, float worldZ) const;
+		std::optional<glm::vec3> normalAt(float worldX, float worldZ) const;
+		bool sampleSurface(float worldX, float worldZ, SurfaceSample& out) const override;
 		float width() const { return m_settings.width; }
 		float depth() const { return m_settings.depth; }
 		int cellsX() const { return m_settings.cellsX; }
@@ -47,5 +49,8 @@ namespace sh
 
 		PlaneSettings m_settings;
 		std::vector<float> m_heights;
+
+		struct Cell { int x0, z0; float tx, tz; };
+		std::optional<Cell> locate(float worldX, float worldZ) const;
 	};
 }
