@@ -33,10 +33,15 @@ namespace sh
 		void processInput(const Input& input, float deltaTime);
 		void processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch = true);
 		void processMouseScroll(double yoffset);
+		void processLook(const Input& input);
+
+		// setters
+		void setPos(const glm::vec3& p) { position = p; }
 
 		// getters
 		glm::mat4 getViewMatrix() const { return glm::lookAt(position, position + front, up); }
 		glm::vec3 getPos() const { return position; }
+		glm::vec3 getRight() const { return right; }
 		glm::vec3 getFront() { return front; }
 		glm::vec3 getUp() { return up; }
 		float getZoom() const { return zoom; }

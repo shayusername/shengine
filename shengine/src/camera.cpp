@@ -68,6 +68,13 @@ namespace sh
 		if (zoom > 90.f) zoom = 90.f;
 	}
 
+	void Camera::processLook(const Input& input)
+	{
+		const glm::vec2 look = input.mouseDelta();
+		processMouseMovement(look.x, look.y);
+		processMouseScroll(input.scrollDelta());
+	}
+
 	void Camera::updateCamera()
 	{
 		// calculate new front vector
