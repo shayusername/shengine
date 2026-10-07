@@ -8,7 +8,7 @@
 #include <stdexcept>
 
 #include "primitives.h"
-#include "stb_image.h"
+#include "../../external/stb/stb_image.h"
 #include "game_object.h"
 
 namespace sh
