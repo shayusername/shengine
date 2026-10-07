@@ -86,6 +86,9 @@
     <ClCompile Include="src\tri.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\physics_world.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\engine\font.h">
@@ -168,6 +171,9 @@
     </ClInclude>
     <ClInclude Include="include\shengine.h">
       <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\physics_world.h">
+      <Filter>include\engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

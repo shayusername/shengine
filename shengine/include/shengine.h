@@ -29,3 +29,4 @@
 #include "engine/sphere.h"
 #include "engine/plane.h"
 #include "engine/noise.h"
+#include "engine/physics_world.h"
