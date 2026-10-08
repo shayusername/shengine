@@ -71,9 +71,9 @@ namespace sh
 		// basic direction light so that scene is not pitch black
 		m_shader.setInt("numDirLights", 1);
 		const std::string p = element("dirLights", 0);
-		m_shader.setVec3(p + "direction", glm::vec3(0.f, -1.f, 0.f));
-		m_shader.setVec3(p + "ambient", glm::vec3(0.1f));
-		m_shader.setVec3(p + "diffuse", glm::vec3(0.4f));
+		m_shader.setVec3(p + "direction", glm::vec3(0.f, 0.f, 1.f));
+		m_shader.setVec3(p + "ambient", glm::vec3(1.f));
+		m_shader.setVec3(p + "diffuse", glm::vec3(0.5f));
 		m_shader.setVec3(p + "specular", glm::vec3(0.f));
 	}
 
