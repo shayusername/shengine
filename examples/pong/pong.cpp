@@ -62,7 +62,6 @@ int main()
 	sh::UIText score(font, text);
 	score.anchor = sh::Anchor::Top;
 
-
 	while (window.isOpen())
 	{
 		window.beginFrame();
@@ -70,7 +69,7 @@ int main()
 		// close game
 		if (input.isKeyPressed(sh::Key::Escape)) window.close();
 
-		// reset ball - DEBUG
+		// reset game
 		if (input.isKeyPressed(sh::Key::R))
 		{
 			ball.transform.position = glm::vec3(0.f);
