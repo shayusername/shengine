@@ -1,8 +1,9 @@
 #include "block.h"
 #include "game.h"
 
-Block::Block()
+Block::Block(glm::vec3 pos)
 {
+	cube.transform.position = pos;
 }
 
 void Block::update()

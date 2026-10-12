@@ -18,7 +18,5 @@ private:
 	sh::Renderer renderer;
 	sh::Input input;
 
-	Block block1;
-
-	float rotation = 0.f;
+	Block block1{ glm::vec3(0.f, 5.f, 0.f) };
 };

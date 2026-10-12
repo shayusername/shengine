@@ -1,6 +1,9 @@
 #include "game.h"
 
-Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 5.f)) {}
+#include <chrono>
+#include <thread>
+
+Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 15.f)) {}
 
 void Game::handleInput()
 {
@@ -10,9 +13,10 @@ void Game::handleInput()
 
 void Game::update()
 {
-    // spin cube
-    rotation += 1.f;
-    block1.setRotation(glm::vec3(rotation));
+    block1.setPosition(block1.getPosition() - glm::vec3(0.f, 1.f, 0.f));
+
+    std::this_thread::sleep_for(std::chrono::nanoseconds(10));
+    std::this_thread::sleep_until(std::chrono::system_clock::now() + std::chrono::seconds(1));
 }
 
 void Game::render()
