@@ -3,7 +3,11 @@
 #include <chrono>
 #include <thread>
 
-Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 15.f)) {}
+Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 15.f)) 
+{
+    // spawn one shape on game init
+    blockFactory.spawn(blocks);
+}
 
 void Game::handleInput()
 {
@@ -13,10 +17,18 @@ void Game::handleInput()
 
 void Game::update()
 {
-    block1.setPosition(block1.getPosition() - glm::vec3(0.f, 1.f, 0.f));
+    // get elapsed time for this frame
+    const float dt = window.deltaTime();
 
-    std::this_thread::sleep_for(std::chrono::nanoseconds(10));
-    std::this_thread::sleep_until(std::chrono::system_clock::now() + std::chrono::seconds(1));
+    // update every cube in the game
+    for (Block& block : blocks) block.update(dt);
+
+    // spawn new shapes
+    blockFactory.update(dt, blocks);
+
+    // remove cubes that have fallen off screen
+    constexpr float bottomY = -8.5f;
+    blocks.erase(std::remove_if(blocks.begin(), blocks.end(), [](const Block& block) {return block.getPosition().y < bottomY; }), blocks.end());
 }
 
 void Game::render()
@@ -26,5 +38,5 @@ void Game::render()
     renderer.begin(camera, window.aspectRatio());
 
     // draw objects
-    block1.render(renderer);
+    for (Block& block : blocks) block.render(renderer);
 }
