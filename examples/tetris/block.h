@@ -4,9 +4,8 @@
 class Block
 {
 public:
-	Block(glm::vec3 pos, glm::vec3 col = glm::vec3(1.f));
+	explicit Block(glm::vec3 pos, glm::vec3 col = glm::vec3(1.f));
 
-	void update(float dt);
 	void render(sh::Renderer& renderer);
 
 	// getters
@@ -19,6 +18,4 @@ public:
 
 private:
 	sh::Cube cube;
-
-	static constexpr float FALL_SPEED = 2.f;
 };

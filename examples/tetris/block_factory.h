@@ -1,20 +1,22 @@
 #pragma once
-#include "block.h"
+#include "tetris_grid.h"
 
 #include <random>
 #include <vector>
 #include <array>
+
+struct TetrominoSpawn
+{
+	std::array<glm::ivec2, 4> cells{};
+	glm::vec3 colour{ 1.f };
+};
 
 class BlockFactory
 {
 public:
 	BlockFactory();
 
-	// create a new random tetromino
-	void spawn(std::vector<Block>& blocks);
-
-	// spawn new tetrominoes
-	void update(float dt, std::vector<Block>& blocks);
+	TetrominoSpawn create();
 
 private:
 	std::mt19937 rng;
