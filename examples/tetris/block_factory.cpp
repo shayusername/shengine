@@ -41,7 +41,8 @@ TetrominoSpawn BlockFactory::create()
     std::uniform_int_distribution<int> shapeDist(0, static_cast<int>(shapes.size()) - 1);
     std::uniform_int_distribution<int> colourDist(0, static_cast<int>(colours.size()) - 1);
 
-    const Shape& shape = shapes[shapeDist(rng)];
+    const int shapeIndex = shapeDist(rng);
+    const Shape& shape = shapes[shapeIndex];
 
     // pick only columns that can fit the entire shape
     std::uniform_int_distribution<int> columnDist(0, tetris_grid::BOARD_WIDTH - shape.width);
@@ -51,6 +52,7 @@ TetrominoSpawn BlockFactory::create()
 
     TetrominoSpawn result;
     result.colour = colours[colourDist(rng)];
+    result.shapeIndex = shapeIndex;
 
     for (std::size_t i = 0; i < shape.offsets.size(); ++i)
     {

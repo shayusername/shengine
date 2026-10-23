@@ -9,6 +9,7 @@ struct TetrominoSpawn
 {
 	std::array<glm::ivec2, 4> cells{};
 	glm::vec3 colour{ 1.f };
+	int shapeIndex = 0;
 };
 
 class BlockFactory
@@ -20,8 +21,4 @@ public:
 
 private:
 	std::mt19937 rng;
-
-	float spawnTimer = 0.f;
-	float spawnInterval = 1.25f;
-	float spawnY = 7.f;
 };
