@@ -138,6 +138,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="tetris_board.cpp" />
     <ClCompile Include="tetris_input_handler.cpp" />
+    <ClCompile Include="tetris_ui.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="block.h" />
@@ -146,6 +147,7 @@
     <ClInclude Include="tetris_board.h" />
     <ClInclude Include="tetris_grid.h" />
     <ClInclude Include="tetris_input_handler.h" />
+    <ClInclude Include="tetris_ui.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

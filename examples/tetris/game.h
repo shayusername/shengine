@@ -3,8 +3,7 @@
 #include "../shengine.h"
 #include "tetris_board.h"
 #include "tetris_input_handler.h"
-
-#include <cstddef>
+#include "tetris_ui.h"
 
 class Game
 {
@@ -25,4 +24,5 @@ private:
 
 	TetrisBoard board;
 	TetrisInputHandler inputHandler;
+	TetrisUI ui;
 };

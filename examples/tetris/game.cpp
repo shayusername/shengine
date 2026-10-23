@@ -1,9 +1,6 @@
 #include "game.h"
 
-#include <chrono>
-#include <thread>
-
-Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 15.f)) {}
+Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f, 0.f, 17.5f)) {}
 
 void Game::handleInput()
 {
@@ -23,4 +20,5 @@ void Game::render()
 
     // draw objects
     board.render(renderer);
+    ui.render(renderer, board.getScore());
 }

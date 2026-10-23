@@ -2,6 +2,7 @@
 
 TetrisBoard::TetrisBoard()
 {
+    createBorders();
     spawnPiece();
 }
 
@@ -29,10 +30,8 @@ void TetrisBoard::update(float deltaTime)
 
 void TetrisBoard::render(sh::Renderer& renderer)
 {
-    for (Block& block : blocks)
-    {
-        block.render(renderer);
-    }
+    for (Block& block : blocks) block.render(renderer);
+    for (Block& border : borderBlocks) border.render(renderer);
 }
 
 void TetrisBoard::moveHorizontal(int direction)
@@ -49,6 +48,8 @@ void TetrisBoard::rotateActive(bool clockwise)
 
 void TetrisBoard::setSoftDrop(bool enabled)
 {
+    // avoid an immediate burst of falling
+    if (softDropEnabled != enabled) fallTimer = 0.f;
     softDropEnabled = enabled;
 }
 
@@ -69,6 +70,7 @@ void TetrisBoard::spawnPiece()
 
     const TetrominoSpawn piece = blockFactory.create();
 
+    // prevent spawning in occupied cell
     if (!canPlace(piece.cells))
     {
         gameOver = true;
@@ -84,6 +86,7 @@ void TetrisBoard::spawnPiece()
         const glm::ivec2 cell = activeCells[i];
         activeBlockIndices[i] = blocks.size();
         blocks.emplace_back(tetris_grid::gridToWorld(cell.x, cell.y), piece.colour);
+        blockCells.push_back(cell);
     }
 
     hasActivePiece = true;
@@ -113,6 +116,7 @@ bool TetrisBoard::tryMoveActive(int dx, int dy)
         cell.y += dy;
     }
 
+    // check all four cells before moving any of them
     if (!canPlace(candidateCells)) return false;
 
     activeCells = candidateCells;
@@ -168,7 +172,12 @@ void TetrisBoard::syncActiveBlocks()
     for (std::size_t i = 0; i < activeCells.size(); ++i)
     {
         const glm::ivec2 cell = activeCells[i];
+        const std::size_t index = activeBlockIndices[i];
+
         blocks[activeBlockIndices[i]].setPosition(tetris_grid::gridToWorld(cell.x, cell.y));
+
+        // keep the logical cell position in sync with the cube
+        blockCells[index] = cell;
     }
 }
 
@@ -176,6 +185,92 @@ void TetrisBoard::lockActivePiece()
 {
     if (!hasActivePiece) return;
 
+    // mark all four cells as occupied
     for (const glm::ivec2& cell : activeCells) occupied[cell.y][cell.x] = true;
+
     hasActivePiece = false;
+
+    clearFullRows();
+}
+
+void TetrisBoard::clearFullRows()
+{
+    std::array<bool, tetris_grid::BOARD_HEIGHT> fullRows{};
+
+    int rowsCleared = 0;
+
+    // find every completely occupied row
+    for (int row = 0; row < tetris_grid::BOARD_HEIGHT; ++row)
+    {
+        bool full = true;
+
+        for (int column = 0; column < tetris_grid::BOARD_WIDTH; ++column)
+        {
+            if (!occupied[row][column])
+            {
+                full = false;
+                break;
+            }
+        }
+
+        if (full)
+        {
+            fullRows[row] = true;
+            ++rowsCleared;
+        }
+    }
+
+    if (rowsCleared == 0) return;
+
+    // standard classic scoring; 1 row = 100, 2 = 300, 3 = 500, 4 = 800
+    constexpr int lineScores[] = { 0, 100, 300, 500, 800 };
+    score += lineScores[rowsCleared];
+
+    // remove all cubes that belong to cleared rows
+    for (std::size_t i = blocks.size(); i > 0; --i)
+    {
+        const std::size_t index = i - 1;
+        const int row = blockCells[index].y;
+
+        if (fullRows[row])
+        {
+            blocks.erase(blocks.begin() + static_cast<std::ptrdiff_t>(index));
+            blockCells.erase(blockCells.begin() + static_cast<std::ptrdiff_t>(index));
+        }
+    }
+
+    // shift remaining cubes down by the number of cleared rows
+    for (std::size_t i = 0; i < blocks.size(); ++i)
+    {
+        const int oldRow = blockCells[i].y;
+        int clearedRowsBelow = 0;
+
+        for (int row = 0; row < oldRow; ++row) if (fullRows[row]) ++clearedRowsBelow;
+
+        blockCells[i].y -= clearedRowsBelow;
+
+        blocks[i].setPosition(tetris_grid::gridToWorld(blockCells[i].x, blockCells[i].y));
+    }
+
+    // rebuild the collision grid from the blocks' new positions
+    for (auto& row : occupied) row.fill(false);
+    for (const glm::ivec2& cell : blockCells) occupied[cell.y][cell.x] = true;
+}
+
+void TetrisBoard::createBorders()
+{
+    const glm::vec3 white(1.f);
+
+    // vertical borders
+    for (int row = 0; row < tetris_grid::BOARD_HEIGHT; ++row)
+    {
+        borderBlocks.emplace_back(tetris_grid::gridToWorld(-1, row), white);
+        borderBlocks.emplace_back(tetris_grid::gridToWorld(tetris_grid::BOARD_WIDTH, row), white);
+    }
+
+    // bottom border
+    for (int column = -1; column <= tetris_grid::BOARD_WIDTH; ++column)
+    {
+        borderBlocks.emplace_back(tetris_grid::gridToWorld(column, -1), white);
+    }
 }

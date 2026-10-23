@@ -22,6 +22,8 @@ public:
     void setSoftDrop(bool enabled);
     void hardDrop();
 
+    int getScore() const { return score; }
+
 private:
     void spawnPiece();
 
@@ -31,11 +33,15 @@ private:
 
     void syncActiveBlocks();
     void lockActivePiece();
+    void clearFullRows();
+    void createBorders();
 
     static constexpr float FALL_INTERVAL = 0.5f;
     static constexpr float SOFT_DROP_INTERVAL = 0.05f;
 
-    std::vector<Block> blocks;
+    std::vector<Block> blocks; // playable cubes
+    std::vector<Block> borderBlocks; // decorative cubes
+    std::vector<glm::ivec2> blockCells; // grid pos corresponding to each playable block
     BlockFactory blockFactory;
 
     std::array<std::array<bool, tetris_grid::BOARD_WIDTH>, tetris_grid::BOARD_HEIGHT> occupied{};
@@ -44,6 +50,7 @@ private:
     std::array<std::size_t, 4> activeBlockIndices{};
 
     int activeShapeIndex = -1;
+    int score = 0;
 
     float fallTimer = 0.f;
 
