@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../shengine.h"
 #include "tetris_board.h"
 #include "tetris_input_handler.h"
 #include "tetris_ui.h"
@@ -25,4 +24,6 @@ private:
 	TetrisBoard board;
 	TetrisInputHandler inputHandler;
 	TetrisUI ui;
+
+	float dt = 0.f;
 };

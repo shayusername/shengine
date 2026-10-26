@@ -4,12 +4,13 @@ Game::Game() : window(1920, 1080, "tetris"), input(window), camera(glm::vec3(0.f
 
 void Game::handleInput()
 {
-    inputHandler.handleInput(input, window, board, window.deltaTime());
+    dt = window.deltaTime();
+    inputHandler.handleInput(input, window, board, dt);
 }
 
 void Game::update()
 {
-    board.update(window.deltaTime());
+    board.update(dt);
 }
 
 void Game::render()
@@ -20,5 +21,5 @@ void Game::render()
 
     // draw objects
     board.render(renderer);
-    ui.render(renderer, board.getScore());
+    ui.render(renderer, board);
 }
