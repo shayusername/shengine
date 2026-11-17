@@ -45,4 +45,6 @@ a game engine/framework using openGL by me for personal use
 
 4. **create a folder for the game.** make a new folder somewhere outside the visual studio project and copy `game.exe` into this folder.
 
-5. **copy the assets.** if the game uses external assets such as fonts, media, models, etc. then put them into the folder with `game.exe`.
+5. **copy the assets.** if the game uses external assets such as fonts, media, models, etc. then put them into the new folder.
+
+6. **run the game.** double click the `game.exe` file and the game should open without any issues.
