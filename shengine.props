@@ -1,22 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
-    <ShengineDir>C:\Users\shay\source\repos\shengine\shengine\</ShengineDir>
-    <ShengineShaderDir>C:\Users\shay\source\repos\shengine\shengine\include\engine\shaders\</ShengineShaderDir>
-    <OpenGLDir>C:\OpenGL\</OpenGLDir>
+    <!-- Root directory of the engine repository -->
+    <ShengineRoot>$(MSBuildThisFileDirectory)</ShengineRoot>
+
+    <!-- Shader directory -->
+    <ShengineShaderDir>$(ShengineRoot)shengine\include\engine\shaders\</ShengineShaderDir>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ShengineDir);$(OpenGLDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ShengineRoot);$(ShengineRoot)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
+
     <Link>
-      <AdditionalLibraryDirectories>$(OpenGLDir)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ShengineRoot)lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>glfw3.lib;opengl32.lib;user32.lib;gdi32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+
     <PostBuildEvent>
-      <Command>xcopy /Y /I /Q "$(ShengineShaderDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.fs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(OpenGLDir)bin\assimp*.dll" "$(OutDir)"</Command>
+      <Command>if not exist "$(ProjectDir)shaders" mkdir "$(ProjectDir)shaders" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.fs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineRoot)bin\assimp*.dll" "$(OutDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
 
@@ -25,6 +29,7 @@
       <AdditionalDependencies>assimp-vc143-mtd.lib;freetyped.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
+
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <Link>
       <AdditionalDependencies>assimp-vc143-mt.lib;freetype.lib;%(AdditionalDependencies)</AdditionalDependencies>
