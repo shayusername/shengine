@@ -1,5 +1,5 @@
 # shengine
-a game engine/framework using openGL by me for personal use
+a game framework/engine built on OpenGL for personal use
 
 
 
