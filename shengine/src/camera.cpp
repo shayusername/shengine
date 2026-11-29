@@ -2,19 +2,21 @@
 
 namespace sh
 {
-	Camera::Camera(glm::vec3 pos, glm::vec3 u, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
+	Camera::Camera(glm::vec3 pos, glm::vec3 u, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(SENSITIVITY), zoom(ZOOM)
 	{
 		position = pos;
 		worldUp = u;
+		speed = s;
 		yaw = y;
 		pitch = p;
 		updateCamera();
 	}
 
-	Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), speed(SPEED), sensitivity(SENSITIVITY), zoom(ZOOM)
+	Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(SENSITIVITY), zoom(ZOOM)
 	{
 		position = glm::vec3(posX, posY, posZ);
 		worldUp = glm::vec3(upX, upY, upZ);
+		speed = s;
 		yaw = y;
 		pitch = p;
 		updateCamera();

@@ -26,8 +26,8 @@ namespace sh
 	class Camera
 	{
 	public:
-		Camera(glm::vec3 pos = glm::vec3(0.f, 0.f, 0.f), glm::vec3 u = glm::vec3(0.f, 1.f, 0.f), float y = YAW, float p = PITCH);
-		Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float y, float p);
+		Camera(glm::vec3 pos = glm::vec3(0.f, 0.f, 0.f), glm::vec3 u = glm::vec3(0.f, 1.f, 0.f), float s = SPEED, float y = YAW, float p = PITCH);
+		Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float s, float y, float p);
 
 		void processKeyboard(movement direction, float deltaTime);
 		void processInput(const Input& input, float deltaTime);
