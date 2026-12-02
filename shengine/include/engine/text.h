@@ -17,7 +17,7 @@ namespace sh
 		BottomLeft, Bottom, BottomRight
 	};
 
-	// (0,0) = bottom-left ... (1,1) = top-right
+	// 0,0 is bottom-left and 1,1 is top-right
 	glm::vec2 anchorFraction(Anchor anchor);
 
 	// game object text that exists in the world

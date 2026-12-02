@@ -20,6 +20,7 @@ namespace sh
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colourStart, const glm::vec3& colourEnd, int density);
 		// create particles with one colour
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colour, int density);
+		// add bool for rotation, end point, etc.
 
 		void update(float deltaTime);
 		void draw(Renderer& renderer) const;
