@@ -30,3 +30,4 @@
 #include "shengine/include/engine/plane.h"
 #include "shengine/include/engine/noise.h"
 #include "shengine/include/engine/physics_world.h"
+#include "shengine/include/engine/particle.h"
