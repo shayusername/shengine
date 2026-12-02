@@ -197,7 +197,7 @@ or use **Code > Download ZIP** on the GitHub page and extract it. The solution f
 ![Lighting](screenshots/lighting.png)
 Lighting from the engine's lighting shader.
 
-![Multiple Lights](screenshots/multple-lights.png)
+![Multiple Lights](screenshots/multiple-lights.png)
 Multiple lights displayed in one scene.
 
 ### Tetris
