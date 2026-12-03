@@ -33,6 +33,7 @@ namespace sh
 		void draw(const Text& text) { m_text.drawWorld(text, m_view, m_proj); }
 		void draw(const UIText& text) { m_text.drawUI(text, m_screenSize); } // call this last
 		void setWireframe(bool enabled);
+		const glm::mat4& view() const { return m_view; }
 
 	private:
 		void setCamera(const Camera& cam, float aspectRatio);

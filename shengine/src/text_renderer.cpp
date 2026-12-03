@@ -27,17 +27,11 @@ namespace sh
 		const glm::vec2 pivot = mesh.boundsMin() + anchorFraction(text.anchor) * (mesh.boundsMax() - mesh.boundsMin());
 
 		glm::mat4 model;
+		// the view matrix's rotation turns the world into the camera's frame
 		if (text.billboard)
-		{
-			// the view matrix's rotation turns the world into the camera's frame
-			model = glm::translate(glm::mat4(1.f), text.transform.position)
-				* glm::mat4(glm::transpose(glm::mat3(view)))
-				* glm::scale(glm::mat4(1.f), text.transform.scale);
-		}
-		else
-		{
+			model = glm::translate(glm::mat4(1.f), text.transform.position) * glm::mat4(glm::transpose(glm::mat3(view))) * glm::scale(glm::mat4(1.f), text.transform.scale);
+		else 
 			model = text.transform.matrix();
-		}
 
 		// pixels -> world units: at scale 1, one line is 1 unit tall. Then shift so the pivot sits at the origin.
 		model = glm::scale(model, glm::vec3(1.f / text.font->lineHeight()));

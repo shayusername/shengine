@@ -15,6 +15,7 @@ namespace sh
 		float lifetime = 1.5f;
 		float spread = 0.25f;
 		glm::vec3 gravity{ 0.f };
+		bool billboard = false ;
 
 		// create particles from a range of colours
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colourStart, const glm::vec3& colourEnd, int density);
@@ -40,7 +41,8 @@ namespace sh
 		float random(float low, float high);
 		glm::vec3 randomInSphere(float radius);
 
-		std::vector<Quad> m_quads;
+		// mutable means that draw() can turn them to face the camera
+		mutable std::vector<Quad> m_quads;
 		std::vector<Motion> m_motion;
 		std::mt19937 m_rng;
 

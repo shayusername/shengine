@@ -69,6 +69,16 @@ namespace sh
 
 	void Particle::draw(Renderer& renderer) const
 	{
+		if (billboard)
+		{
+			// quads face +Z so aim that at camera and camera's back is the 3rd row of matrix
+			const glm::mat4& view = renderer.view();
+			const glm::vec3 back(view[0][2], view[1][2], view[2][2]);
+			const glm::vec3 rotation(glm::degrees(-std::asin(std::clamp(back.y, -1.f, 1.f))), glm::degrees(std::atan2(back.x, back.z)), 0.f);
+
+			for (Quad& quad : m_quads) quad.transform.rotation = rotation;
+		}
+
 		for (const Quad& quad : m_quads) renderer.draw(quad);
 	}
 
