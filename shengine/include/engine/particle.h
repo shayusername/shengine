@@ -16,6 +16,7 @@ namespace sh
 		float spread = 0.25f;
 		glm::vec3 gravity{ 0.f };
 		bool billboard = false ;
+		glm::vec3 areaScale{ 1.f };
 
 		// create particles from a range of colours
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colourStart, const glm::vec3& colourEnd, int density);

@@ -84,7 +84,7 @@ namespace sh
 
 	void Particle::spawn(std::size_t index, float age)
 	{
-		glm::vec3 position = m_position + randomInSphere(m_radius);
+		glm::vec3 position = m_position + randomInSphere(m_radius) * areaScale;
 		glm::vec3 velocity = m_direction + randomInSphere(std::max(spread, 0.f) * glm::length(m_direction));
 
 		// move to correct pos if starting part way through life
