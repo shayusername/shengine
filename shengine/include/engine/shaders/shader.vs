@@ -3,21 +3,41 @@ layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aNormal;
 layout (location = 2) in vec2 aTexCoord;
 
+// per copy data, only read when instanced is true (a mat4 takes up locations 3 to 6)
+layout (location = 3) in mat4 aInstanceModel;
+layout (location = 7) in vec3 aInstanceAmbient;
+layout (location = 8) in vec3 aInstanceDiffuse;
+
 out vec3 FragPos;
 out vec3 Normal;
 out vec2 TexCoord;
+out vec3 InstanceAmbient;
+out vec3 InstanceDiffuse;
 
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 proj;
 uniform mat3 normalMatrix;
+uniform bool instanced;
 
 void main()
 {
-	vec4 worldPos = model * vec4(aPos, 1.0);
+	// normal draws use the uniforms, batched draws use the data stored for each copy
+	mat4 modelMatrix = model;
+	mat3 normalMat = normalMatrix;
+
+	if (instanced)
+	{
+		modelMatrix = aInstanceModel;
+		normalMat = transpose(inverse(mat3(aInstanceModel)));
+	}
+
+	vec4 worldPos = modelMatrix * vec4(aPos, 1.0);
 	FragPos = vec3(worldPos);
-	Normal = normalMatrix * aNormal;
+	Normal = normalMat * aNormal;
 	TexCoord = aTexCoord;
+	InstanceAmbient = aInstanceAmbient;
+	InstanceDiffuse = aInstanceDiffuse;
 
 	gl_Position = proj * view * worldPos;
 }

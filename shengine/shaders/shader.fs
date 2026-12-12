@@ -2,6 +2,8 @@
 in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoord;
+in vec3 InstanceAmbient;
+in vec3 InstanceDiffuse;
 
 out vec4 FragColour;
 
@@ -54,6 +56,10 @@ struct SpotLight
 
 uniform Material material;
 uniform vec3 viewPos;
+uniform bool instanced;
+
+vec3 matAmbient;
+vec3 matDiffuse;
 
 uniform int numDirLights;
 uniform int numPointLights;
@@ -71,8 +77,8 @@ vec3 shade(vec3 lightDir, vec3 lightAmbient, vec3 lightDiffuse, vec3 lightSpecul
 	vec3 reflectDir = reflect(-lightDir, norm);
 	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
 
-	vec3 ambient  = lightAmbient * material.ambient * diffuseTex;
-	vec3 diffuse  = lightDiffuse * (diff * material.diffuse * diffuseTex);
+	vec3 ambient  = lightAmbient * matAmbient * diffuseTex;
+	vec3 diffuse  = lightDiffuse * (diff * matDiffuse * diffuseTex);
 	vec3 specular = lightSpecular * (spec * material.specular * specularTex);
 
 	return attenuation * (ambient + intensity * (diffuse + specular));
@@ -114,6 +120,9 @@ vec3 calcSpotLight(SpotLight light, vec3 norm, vec3 viewDir, vec3 diffuseTex, ve
 
 void main()
 {
+	matAmbient = instanced ? InstanceAmbient : material.ambient;
+	matDiffuse = instanced ? InstanceDiffuse : material.diffuse;
+
 	vec4 diffuseSample = texture(material.diffuseMap, TexCoord);
 	vec3 specularSample = texture(material.specularMap, TexCoord).rgb;
 

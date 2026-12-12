@@ -159,13 +159,25 @@ namespace sh
 
 	void Renderer::draw(const Mesh& mesh, const Transform& transform)
 	{
-		drawMesh(mesh, mesh.material, transform.matrix());
+		drawMesh(mesh, mesh.m_material, transform.matrix());
 	}
 
 	void Renderer::draw(const Model& model, const Transform& transform)
 	{
 		const glm::mat4 matrix = transform.matrix();
-		for (const Mesh& mesh : model.meshes()) drawMesh(mesh, mesh.material, matrix);
+		for (const Mesh& mesh : model.meshes()) drawMesh(mesh, mesh.m_material, matrix);
+	}
+
+	void Renderer::draw(const InstanceBatch& batch)
+	{
+		if (batch.empty() || !batch.mesh()) return;
+
+		// instanced mode makes the shader read each matrix and colour copy instead of uniforms
+		m_shader.use();
+		m_shader.setInt("instanced", 1);
+		applyMaterial(batch.m_material);
+		batch.draw();
+		m_shader.setInt("instanced", 0);
 	}
 
 	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)

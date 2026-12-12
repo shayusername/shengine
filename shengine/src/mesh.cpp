@@ -20,7 +20,7 @@ namespace
 
 namespace sh
 {
-	Mesh::Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, Material mat) : material(std::move(mat)), m_vertices(std::move(vertices)), m_indices(std::move(indices))
+	Mesh::Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, Material mat) : m_material(std::move(mat)), m_vertices(std::move(vertices)), m_indices(std::move(indices))
 	{
 		validate(m_vertices, m_indices); // before any GL objects exist, so a throw leaks nothing
 		setup();
@@ -54,20 +54,20 @@ namespace sh
 
 	Mesh::~Mesh() { release(); }
 
-	Mesh::Mesh(Mesh&& o) noexcept : material(std::move(o.material)), m_vertices(std::move(o.m_vertices)), m_indices(std::move(o.m_indices)), 
-		m_vao(std::exchange(o.m_vao, 0)), m_vbo(std::exchange(o.m_vbo, 0)), m_ebo(std::exchange(o.m_ebo, 0)) {}
+	Mesh::Mesh(Mesh&& other) noexcept : m_material(std::move(other.m_material)), m_vertices(std::move(other.m_vertices)), m_indices(std::move(other.m_indices)),
+		m_vao(std::exchange(other.m_vao, 0)), m_vbo(std::exchange(other.m_vbo, 0)), m_ebo(std::exchange(other.m_ebo, 0)) {}
 
-	Mesh& Mesh::operator=(Mesh&& o) noexcept
+	Mesh& Mesh::operator=(Mesh&& other) noexcept
 	{
-		if (this != &o)
+		if (this != &other)
 		{
 			release();
-			material = std::move(o.material);
-			m_vertices = std::move(o.m_vertices);
-			m_indices = std::move(o.m_indices);
-			m_vao = std::exchange(o.m_vao, 0);
-			m_vbo = std::exchange(o.m_vbo, 0);
-			m_ebo = std::exchange(o.m_ebo, 0);
+			m_material = std::move(other.m_material);
+			m_vertices = std::move(other.m_vertices);
+			m_indices = std::move(other.m_indices);
+			m_vao = std::exchange(other.m_vao, 0);
+			m_vbo = std::exchange(other.m_vbo, 0);
+			m_ebo = std::exchange(other.m_ebo, 0);
 		}
 		return *this;
 	}

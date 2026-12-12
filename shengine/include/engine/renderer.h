@@ -13,6 +13,7 @@
 #include "model.h"
 #include "text.h"
 #include "text_renderer.h"
+#include "instance_batch.h"
 
 namespace sh
 {
@@ -30,6 +31,7 @@ namespace sh
 		void draw(const Model& model, const Transform& transform = Transform{});
 		void draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
 		void draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
+		void draw(const InstanceBatch& batch);
 		void draw(const Text& text) { m_text.drawWorld(text, m_view, m_proj); }
 		void draw(const UIText& text) { m_text.drawUI(text, m_screenSize); } // call this last
 		void setWireframe(bool enabled);

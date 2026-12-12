@@ -23,6 +23,11 @@ namespace sh
 		const float size = std::max(particleSize, 0.f);
 		const float life = std::max(lifetime, kMinLifetime);
 
+		// all particles share one mesh and one material
+		m_batch.setMesh(primitives::quad());
+		m_batch.m_material.specular = glm::vec3(0.f);
+		m_batch.reserve(count);
+
 		m_quads.clear();
 		m_motion.clear();
 		m_quads.reserve(count);
@@ -79,7 +84,10 @@ namespace sh
 			for (Quad& quad : m_quads) quad.transform.rotation = rotation;
 		}
 
-		for (const Quad& quad : m_quads) renderer.draw(quad);
+		// copy this frame's position and colours into the batch to draw all particles at once
+		m_batch.clear();
+		for (const Quad& quad : m_quads) m_batch.add(quad.transform, quad.material.ambient, quad.material.diffuse);
+		renderer.draw(m_batch);
 	}
 
 	void Particle::spawn(std::size_t index, float age)

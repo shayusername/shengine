@@ -1,6 +1,7 @@
 #pragma once
 #include <random>
 #include "quad.h"
+#include "instance_batch.h"
 
 namespace sh
 {
@@ -22,7 +23,6 @@ namespace sh
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colourStart, const glm::vec3& colourEnd, int density);
 		// create particles with one colour
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colour, int density);
-		// add bool for rotation, end point, etc.
 
 		void update(float deltaTime);
 		void draw(Renderer& renderer) const;
@@ -45,6 +45,9 @@ namespace sh
 		// mutable means that draw() can turn them to face the camera
 		mutable std::vector<Quad> m_quads;
 		std::vector<Motion> m_motion;
+
+		// every particle is draw in batch
+		mutable InstanceBatch m_batch;
 		std::mt19937 m_rng;
 
 		glm::vec3 m_position{ 0.f };

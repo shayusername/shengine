@@ -36,7 +36,11 @@ namespace sh
 		const std::vector<Vertex>& vertices() const { return m_vertices; }
 		const std::vector<unsigned int>& indices() const { return m_indices; }
 
-		Material material;
+		// buffer ids so a batch can build its own vao around the mesh data
+		unsigned int vbo() const { return m_vbo; }
+		unsigned int ebo() const { return m_ebo; }
+
+		Material m_material;
 
 	private:
 		void setup();

@@ -139,6 +139,7 @@
     <ClCompile Include="external\glad\src\glad.c" />
     <ClCompile Include="src\game_object.cpp" />
     <ClCompile Include="src\input.cpp" />
+    <ClCompile Include="src\instance_batch.cpp" />
     <ClCompile Include="src\mesh.cpp" />
     <ClCompile Include="src\model.cpp" />
     <ClCompile Include="src\noise.cpp" />
@@ -158,10 +159,12 @@
     <ClCompile Include="src\text_renderer.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\shengine.h" />
     <ClInclude Include="include\engine\camera.h" />
     <ClInclude Include="include\engine\cube.h" />
     <ClInclude Include="include\engine\game_object.h" />
     <ClInclude Include="include\engine\input.h" />
+    <ClInclude Include="include\engine\instance_batch.h" />
     <ClInclude Include="include\engine\keys.h" />
     <ClInclude Include="include\engine\model.h" />
     <ClInclude Include="include\engine\noise.h" />
@@ -172,7 +175,6 @@
     <ClInclude Include="include\engine\quad.h" />
     <ClInclude Include="include\engine\sphere.h" />
     <ClInclude Include="include\engine\tri.h" />
-    <ClInclude Include="include\shengine.h" />
     <ClInclude Include="include\engine\light.h" />
     <ClInclude Include="include\engine\material.h" />
     <ClInclude Include="include\engine\mesh.h" />

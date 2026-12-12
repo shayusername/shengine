@@ -92,6 +92,9 @@
     <ClCompile Include="src\particle.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\instance_batch.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\engine\font.h">
@@ -172,14 +175,17 @@
     <ClInclude Include="include\engine\tri.h">
       <Filter>include\engine</Filter>
     </ClInclude>
-    <ClInclude Include="include\shengine.h">
-      <Filter>include</Filter>
-    </ClInclude>
     <ClInclude Include="include\engine\physics_world.h">
       <Filter>include\engine</Filter>
     </ClInclude>
     <ClInclude Include="include\engine\particle.h">
       <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\instance_batch.h">
+      <Filter>include\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="..\shengine.h">
+      <Filter>include</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
