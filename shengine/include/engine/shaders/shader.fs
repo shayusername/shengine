@@ -69,6 +69,16 @@ uniform DirLight dirLights[MAX_DIR_LIGHTS];
 uniform PointLight pointLights[MAX_POINT_LIGHTS];
 uniform SpotLight spotLights[MAX_SPOT_LIGHTS];
 
+uniform bool uShowDepth;
+uniform float uNear;
+uniform float uFar;
+
+float lineariseDepth(float depth)
+{
+	float ndc = depth * 2.f - 1.f;
+	return (2.f * uNear * uFar) / (uFar + uNear - ndc * (uFar - uNear));
+}
+
 vec3 shade(vec3 lightDir, vec3 lightAmbient, vec3 lightDiffuse, vec3 lightSpecular,
            float attenuation, float intensity,
            vec3 norm, vec3 viewDir, vec3 diffuseTex, vec3 specularTex)
@@ -120,6 +130,12 @@ vec3 calcSpotLight(SpotLight light, vec3 norm, vec3 viewDir, vec3 diffuseTex, ve
 
 void main()
 {
+	if (uShowDepth)
+	{
+		float d = lineariseDepth(gl_FragCoord.z) / uFar;
+		FragColour = vec4(vec3(d), 1.f);
+		return;
+	}
 	matAmbient = instanced ? InstanceAmbient : material.ambient;
 	matDiffuse = instanced ? InstanceDiffuse : material.diffuse;
 

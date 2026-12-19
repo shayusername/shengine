@@ -32,22 +32,31 @@ namespace sh
 		, m_whiteTexture(Texture::solid(255, 255, 255))
 		, m_text(shaderDir)
 	{
-		glEnable(GL_DEPTH_TEST);
 		m_shader.use();
 		m_shader.setInt("material.diffuseMap", 0);
 		m_shader.setInt("material.specularMap", 1);
 	}
 
-	void Renderer::clear(const glm::vec4& c) const
+	void Renderer::clear(const glm::vec4& c)
 	{
+		DepthState state = m_state.depth();
+		state.write = true;
+		auto scope = DepthScope(m_state, state);
+
 		glClearColor(c.r, c.g, c.b, c.a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	}
+
+	void Renderer::setClipPlanes(float nearPlane, float farPlane)
+	{
+		m_near = nearPlane;
+		m_far = farPlane;
 	}
 
 	void Renderer::setCamera(const Camera& cam, float aspectRatio)
 	{
 		m_view = cam.getViewMatrix();
-		m_proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, 0.1f, 100.f);
+		m_proj = glm::perspective(glm::radians(cam.getZoom()), aspectRatio, m_near, m_far);
 
 		GLint viewport[4];
 		glGetIntegerv(GL_VIEWPORT, viewport);
@@ -65,6 +74,7 @@ namespace sh
 
 	void Renderer::begin(const Camera& cam, float aspectRatio)
 	{
+		m_state.setDepth(m_sceneDepth);
 		setCamera(cam, aspectRatio);
 		m_shader.use();
 
@@ -75,6 +85,12 @@ namespace sh
 		m_shader.setVec3(p + "ambient", glm::vec3(0.9f));
 		m_shader.setVec3(p + "diffuse", glm::vec3(0.5f));
 		m_shader.setVec3(p + "specular", glm::vec3(0.5f));
+
+		// push the depth view uniforms
+		m_shader.use();
+		m_shader.setInt("uShowDepth", m_depthView ? 1 : 0);
+		m_shader.setFloat("uNear", m_near);
+		m_shader.setFloat("uFar", m_far);
 	}
 
 	void Renderer::begin(const Camera& cam, float aspectRatio, const LightSet& lights)
@@ -180,6 +196,22 @@ namespace sh
 		m_shader.setInt("instanced", 0);
 	}
 
+	void Renderer::draw(const Text& text)
+	{
+		// tested but never written
+		auto depth = scopedDepth(DepthState::transparent());
+
+		m_text.drawWorld(text, m_view, m_proj);
+	}
+
+	void Renderer::draw(const UIText& text)
+	{
+		// ignores depth 
+		auto depth = scopedDepth(DepthState::overlay());
+
+		m_text.drawUI(text, m_screenSize);
+	}
+
 	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)
 	{
 		glm::mat4 model = glm::translate(glm::mat4(1.f), position);
@@ -194,5 +226,11 @@ namespace sh
 	void Renderer::setWireframe(bool enabled)
 	{
 		glPolygonMode(GL_FRONT_AND_BACK, enabled ? GL_LINE : GL_FILL);
+	}
+
+	void Renderer::setDepthFunc(DepthFunc func)
+	{
+		m_sceneDepth.func = func;
+		m_state.setDepth(m_sceneDepth);
 	}
 }

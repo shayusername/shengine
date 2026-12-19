@@ -95,6 +95,9 @@
     <ClCompile Include="src\instance_batch.cpp">
       <Filter>src</Filter>
     </ClCompile>
+    <ClCompile Include="src\render_state.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\engine\font.h">
@@ -186,6 +189,9 @@
     </ClInclude>
     <ClInclude Include="..\shengine.h">
       <Filter>include</Filter>
+    </ClInclude>
+    <ClInclude Include="include\engine\render_state.h">
+      <Filter>include\engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -148,6 +148,7 @@
     <ClCompile Include="src\plane.cpp" />
     <ClCompile Include="src\primitives.cpp" />
     <ClCompile Include="src\renderer.cpp" />
+    <ClCompile Include="src\render_state.cpp" />
     <ClCompile Include="src\shader.cpp" />
     <ClCompile Include="src\sphere.cpp" />
     <ClCompile Include="src\texture.cpp" />
@@ -173,6 +174,7 @@
     <ClInclude Include="include\engine\plane.h" />
     <ClInclude Include="include\engine\primitives.h" />
     <ClInclude Include="include\engine\quad.h" />
+    <ClInclude Include="include\engine\render_state.h" />
     <ClInclude Include="include\engine\sphere.h" />
     <ClInclude Include="include\engine\tri.h" />
     <ClInclude Include="include\engine\light.h" />

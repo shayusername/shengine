@@ -32,3 +32,4 @@
 #include "shengine/include/engine/physics_world.h"
 #include "shengine/include/engine/particle.h"
 #include "shengine/include/engine/instance_batch.h"
+#include "shengine/include/engine/render_state.h"

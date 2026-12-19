@@ -39,11 +39,9 @@ namespace sh
 
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		glDepthMask(GL_FALSE);
 
 		drawMesh(*text.font, mesh, proj * view * model, text.colour);
 
-		glDepthMask(GL_TRUE);
 		glDisable(GL_BLEND);
 	}
 
@@ -67,13 +65,11 @@ namespace sh
 		glm::mat4 model = glm::translate(glm::mat4(1.f), glm::vec3(origin, 0.f));
 		model = glm::scale(model, glm::vec3(text.scale, text.scale, 1.f));
 
-		glDisable(GL_DEPTH_TEST); // UI is always on top
 		glEnable(GL_BLEND);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 		drawMesh(*text.font, mesh, proj * model, text.colour);
 
 		glDisable(GL_BLEND);
-		glEnable(GL_DEPTH_TEST);
 	}
 }

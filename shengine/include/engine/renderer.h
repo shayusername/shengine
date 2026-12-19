@@ -14,6 +14,7 @@
 #include "text.h"
 #include "text_renderer.h"
 #include "instance_batch.h"
+#include "render_state.h"
 
 namespace sh
 {
@@ -22,20 +23,37 @@ namespace sh
 	public:
 		explicit Renderer(const std::string& shaderDir = "shaders/");
 
-		void clear(const glm::vec4& colour) const;
+		void clear(const glm::vec4& colour);
 		void begin(const Camera& cam, float aspectRatio);
 		void begin(const Camera& cam, float aspectRatio, const LightSet& lights);
 
+		// draw objects
 		void draw(const GameObject& object);
 		void draw(const Mesh& mesh, const Transform& transform = Transform{});
 		void draw(const Model& model, const Transform& transform = Transform{});
 		void draw(const PointLight& light) { drawLamp(light.position, light.diffuse); }
 		void draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
 		void draw(const InstanceBatch& batch);
-		void draw(const Text& text) { m_text.drawWorld(text, m_view, m_proj); }
-		void draw(const UIText& text) { m_text.drawUI(text, m_screenSize); } // call this last
+		void draw(const Text& text);
+		void draw(const UIText& text); // call this last
 		void setWireframe(bool enabled);
 		const glm::mat4& view() const { return m_view; }
+
+		// depth testing
+		void setDepthFunc(DepthFunc func);
+		DepthFunc depthFunc() const { return m_sceneDepth.func; }
+
+		// temporarily change depth state
+		[[nodiscard]] DepthScope scopedDepth(const DepthState& state) { return DepthScope(m_state, state); }
+
+		// debug view
+		void setDepthView(bool on) { m_depthView = on; }
+		bool depthView() const { return m_depthView; }
+
+		// near and far clip planes of the camera
+		void setClipPlanes(float nearPlane, float farPlane);
+		float nearPlane() const { return m_near; }
+		float farPlane() const { return m_far; }
 
 	private:
 		void setCamera(const Camera& cam, float aspectRatio);
@@ -43,6 +61,11 @@ namespace sh
 		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
 		void drawLamp(const glm::vec3& position, const glm::vec3& diffuse);
 
+		RenderState m_state; // must be first
+		DepthState m_sceneDepth = DepthState::opaque();
+		bool m_depthView = false;
+		float m_near = 0.1f;
+		float m_far = 100.f;
 		Shader m_shader;
 		Shader m_lampShader;
 		std::shared_ptr<const Mesh> m_cubeMesh;
