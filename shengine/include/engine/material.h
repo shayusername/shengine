@@ -9,9 +9,9 @@ namespace sh
 {
 	struct Material
 	{
-		glm::vec3 ambient{ 1.f }; // base colour under ambient lighting 
-		glm::vec3 diffuse{ 1.f }; // the amount of light reflected
-		glm::vec3 specular{ 0.5f }; // the strength of highlights
+		glm::vec3 ambient{ 0.f }; // base colour under ambient lighting 
+		glm::vec3 diffuse{ 0.f }; // the amount of light reflected
+		glm::vec3 specular{ 0.f }; // the strength of highlights
 		float shininess{ 1.f }; // size and sharpness of highlights
 
 		std::shared_ptr<Texture> diffuseMap;
