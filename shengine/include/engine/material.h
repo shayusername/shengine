@@ -12,7 +12,7 @@ namespace sh
 		glm::vec3 ambient{ 1.f }; // base colour under ambient lighting 
 		glm::vec3 diffuse{ 1.f }; // the amount of light reflected
 		glm::vec3 specular{ 0.5f }; // the strength of highlights
-		float shininess{ 32.f }; // size and sharpness of highlights
+		float shininess{ 1.f }; // size and sharpness of highlights
 
 		std::shared_ptr<Texture> diffuseMap;
 		std::shared_ptr<Texture> specularMap;
