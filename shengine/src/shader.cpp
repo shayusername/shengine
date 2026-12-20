@@ -45,6 +45,15 @@ namespace
 		return source.substr(0, end + 1) + lines + source.substr(end + 1);
 	}
 
+	// the program last passed to glUseProgram so use() can skip repeating it
+	unsigned int g_activeProgram = 0;
+
+	void deleteProgram(unsigned int id)
+	{
+		if (g_activeProgram == id) g_activeProgram = 0;
+		glDeleteProgram(id);
+	}
+
 	unsigned int compile(GLenum type, const std::string& source)
 	{
 		unsigned int shader = glCreateShader(type);
@@ -103,38 +112,39 @@ namespace sh
 		return Shader(insertAfterVersion(loadSource(name + ".vs", folder), defines), insertAfterVersion(loadSource(name + ".fs", folder), defines));
 	}
 
-	Shader::~Shader() { glDeleteProgram(m_id); }
-
-	Shader::Shader(Shader&& o) noexcept
-		: m_id(std::exchange(o.m_id, 0)), m_locations(std::move(o.m_locations)) {
+	Shader::~Shader() 
+	{ 
+		deleteProgram(m_id); 
 	}
+
+	Shader::Shader(Shader&& o) noexcept : m_id(std::exchange(o.m_id, 0)), m_locations(std::move(o.m_locations)) {}
 
 	Shader& Shader::operator=(Shader&& o) noexcept
 	{
 		if (this != &o)
 		{
-			glDeleteProgram(m_id);
+			deleteProgram(m_id);
 			m_id = std::exchange(o.m_id, 0);
 			m_locations = std::move(o.m_locations);
 		}
 		return *this;
 	}
 
-	void Shader::use() const { glUseProgram(m_id); }
+	void Shader::use() const 
+	{ 
+		if (g_activeProgram == m_id) return;
+		glUseProgram(m_id);
+		g_activeProgram = m_id;
+	}
 
-	int Shader::location(const std::string& name) const
+	int Shader::location(std::string_view name) const
 	{
 		auto it = m_locations.find(name);
 		if (it != m_locations.end()) return it->second;
-		int loc = glGetUniformLocation(m_id, name.c_str());
-		m_locations.emplace(name, loc);
+
+		const std::string key(name);
+		const int loc = glGetUniformLocation(m_id, key.c_str()); 
+		m_locations.emplace(key, loc);
 		return loc;
 	}
-
-	void Shader::setInt(const std::string& n, int v) const { glUniform1i(location(n), v); }
-	void Shader::setFloat(const std::string& n, float v) const { glUniform1f(location(n), v); }
-	void Shader::setVec3(const std::string& n, const glm::vec3& v) const { glUniform3fv(location(n), 1, glm::value_ptr(v)); }
-	void Shader::setVec4(const std::string& n, const glm::vec4& v) const { glUniform4fv(location(n), 1, glm::value_ptr(v)); }
-	void Shader::setMat3(const std::string& n, const glm::mat3& v) const { glUniformMatrix3fv(location(n), 1, GL_FALSE, glm::value_ptr(v)); }
-	void Shader::setMat4(const std::string& n, const glm::mat4& v) const { glUniformMatrix4fv(location(n), 1, GL_FALSE, glm::value_ptr(v)); }
 }

@@ -1,5 +1,7 @@
 #pragma once
+#include <functional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
@@ -18,21 +20,38 @@ namespace sh
 		Shader(Shader&& other) noexcept;
 		Shader& operator=(Shader&& other) noexcept;
 
+		// does nothing if this shader is already the one in use
 		void use() const;
 		unsigned int id() const { return m_id; }
 
-		// the shader must be in use (call use() first) before setting uniforms
-		void setInt(const std::string& name, int value) const;
-		void setFloat(const std::string& name, float value) const;
-		void setVec3(const std::string& name, const glm::vec3& value) const;
-		void setVec4(const std::string& name, const glm::vec4& value) const;
-		void setMat3(const std::string& name, const glm::mat3& value) const;
-		void setMat4(const std::string& name, const glm::mat4& value) const;
+		// a uniform is found by name once
+		int location(std::string_view name) const;
+
+		// the shader must be in use before setting uniforms
+		void setInt(int location, int value) const { glUniform1i(location, value); }
+		void setFloat(int location, float value) const { glUniform1f(location, value); }
+		void setVec3(int location, const glm::vec3& value) const { glUniform3fv(location, 1, glm::value_ptr(value)); }
+		void setVec4(int location, const glm::vec4& value) const { glUniform4fv(location, 1, glm::value_ptr(value)); }
+		void setMat3(int location, const glm::mat3& value) const { glUniformMatrix3fv(location, 1, GL_FALSE, glm::value_ptr(value)); }
+		void setMat4(int location, const glm::mat4& value) const { glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value)); }
+
+		// set same by name which looks the uniform up every time
+		void setInt(std::string_view name, int value) const { setInt(location(name), value); }
+		void setFloat(std::string_view name, float value) const { setFloat(location(name), value); }
+		void setVec3(std::string_view name, const glm::vec3& value) const { setVec3(location(name), value); }
+		void setVec4(std::string_view name, const glm::vec4& value) const { setVec4(location(name), value); }
+		void setMat3(std::string_view name, const glm::mat3& value) const { setMat3(location(name), value); }
+		void setMat4(std::string_view name, const glm::mat4& value) const { setMat4(location(name), value); }
 
 	private:
-		int location(const std::string& name) const;
+		// lets the cache be search with a string view 
+		struct NameHash
+		{
+			using is_transparent = void;
+			std::size_t operator()(std::string_view s) const { return std::hash<std::string_view>{}(s); }
+		};
 
 		unsigned int m_id = 0;
-		mutable std::unordered_map<std::string, int> m_locations;
+		mutable std::unordered_map<std::string, int, NameHash, std::equal_to<>> m_locations;
 	};
 }
