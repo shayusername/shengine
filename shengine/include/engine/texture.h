@@ -17,6 +17,7 @@ namespace sh
 		Texture(Texture&& other) noexcept;
 		Texture& operator=(Texture&& other) noexcept;
 
+		// does nothing if this texture is already on that uint
 		void bind(unsigned int unit = 0) const;
 		unsigned int id() const { return m_id; }
 

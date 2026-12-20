@@ -57,6 +57,16 @@ namespace sh
 		m_shader.use();
 		m_shader.setInt("material.diffuseMap", 0);
 		m_shader.setInt("material.specularMap", 1);
+
+		m_loc.model = m_shader.location("model");
+		m_loc.normalMatrix = m_shader.location("normalMatrix");
+		m_loc.instanced = m_shader.location("instanced");
+		m_loc.ambient = m_shader.location("material.ambient");
+		m_loc.diffuse = m_shader.location("material.diffuse");
+		m_loc.specular = m_shader.location("material.specular");
+		m_loc.shininess = m_shader.location("material.shininess");
+		m_loc.lampModel = m_lampShader.location("model");
+		m_loc.lampColour = m_lampShader.location("lightColour");
 	}
 
 	void Renderer::clear(const glm::vec4& c)
@@ -106,7 +116,7 @@ namespace sh
 		m_shader.use();
 
 		// depth view is a debug mode of the main shader
-		m_shader.setInt("uShowDpeht", m_depthView ? 1 : 0);
+		m_shader.setInt("uShowDepth", m_depthView ? 1 : 0);
 		m_shader.setFloat("uNear", m_near);
 		m_shader.setFloat("uFar", m_far);
 
@@ -161,10 +171,16 @@ namespace sh
 
 	void Renderer::applyMaterial(const Material& m)
 	{
-		m_shader.setVec3("material.ambient", m.ambient);
-		m_shader.setVec3("material.diffuse", m.diffuse);
-		m_shader.setVec3("material.specular", m.specular);
-		m_shader.setFloat("material.shininess", m.shininess);
+		// uniforms keep their values between draws
+		SentMaterial& sent = m_sentMaterial;
+		if (!sent.valid || sent.ambient != m.ambient || sent.diffuse != m.diffuse || sent.specular != m.specular || sent.shininess != m.shininess)
+		{
+			m_shader.setVec3(m_loc.ambient, m.ambient);
+			m_shader.setVec3(m_loc.diffuse, m.diffuse);
+			m_shader.setVec3(m_loc.specular, m.specular);
+			m_shader.setFloat(m_loc.shininess, m.shininess);
+			sent = { m.ambient, m.diffuse, m.specular, m.shininess, true };
+		}
 
 		(m.diffuseMap ? *m.diffuseMap : m_whiteTexture).bind(0);
 		(m.specularMap ? *m.specularMap : m_whiteTexture).bind(1);
@@ -173,9 +189,8 @@ namespace sh
 	void Renderer::drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model)
 	{
 		m_shader.use();
-		m_shader.setMat4("model", model);
-		m_shader.setMat3("normalMatrix", glm::transpose(glm::inverse(glm::mat3(model))));
-		applyMaterial(material);
+		m_shader.setMat4(m_loc.model, model);
+		m_shader.setMat3(m_loc.normalMatrix, glm::transpose(glm::inverse(glm::mat3(model))));		applyMaterial(material);
 		mesh.draw();
 	}
 
@@ -202,10 +217,10 @@ namespace sh
 
 		// instanced mode makes the shader read each matrix and colour copy instead of uniforms
 		m_shader.use();
-		m_shader.setInt("instanced", 1);
+		m_shader.setInt(m_loc.instanced, 1);
 		applyMaterial(batch.m_material);
 		batch.draw();
-		m_shader.setInt("instanced", 0);
+		m_shader.setInt(m_loc.instanced, 0);
 	}
 
 	void Renderer::draw(const Text& text)
@@ -230,8 +245,8 @@ namespace sh
 		model = glm::scale(model, glm::vec3(kLampSize));
 
 		m_lampShader.use();
-		m_lampShader.setMat4("model", model);
-		m_lampShader.setVec3("lightColour", lampColour(diffuse));
+		m_lampShader.setMat4(m_loc.lampModel, model);
+		m_lampShader.setVec3(m_loc.lampColour, lampColour(diffuse));
 		m_cubeMesh->draw();
 	}
 

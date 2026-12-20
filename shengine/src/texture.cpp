@@ -7,6 +7,28 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "../external/stb/stb_image.h"
 
+namespace
+{
+	// what each texture uint currently holds
+	constexpr unsigned int kTrackedUints = 16;
+	unsigned int g_boundTexture[kTrackedUints] = {};
+
+	// deleting a texture empties any uint holding it and id can be used again
+	void forgetTexture(unsigned int id)
+	{
+		for (unsigned int& bound : g_boundTexture)
+			if (bound == id) bound = 0;
+	}
+
+	// binds a texture that is being created
+	void bindForSetup(unsigned int id)
+	{
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, id);
+		g_boundTexture[0] = id;
+	}
+}
+
 namespace sh
 {
 	Texture::Texture(const std::string& path, bool flipVertically)
@@ -35,7 +57,7 @@ namespace sh
 	{
 		Texture t;
 		glGenTextures(1, &t.m_id);
-		glBindTexture(GL_TEXTURE_2D, t.m_id);
+		bindForSetup(t.m_id);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // one byte per pixel
 
 		// a glyph's edge must never pull in pixels from the other side of the atlas
@@ -61,7 +83,7 @@ namespace sh
 		}
 
 		glGenTextures(1, &m_id);
-		glBindTexture(GL_TEXTURE_2D, m_id);
+		bindForSetup(m_id);
 
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
@@ -85,7 +107,11 @@ namespace sh
 		glGenerateMipmap(GL_TEXTURE_2D);
 	}
 
-	Texture::~Texture() { glDeleteTextures(1, &m_id); }
+	Texture::~Texture() 
+	{ 
+		forgetTexture(m_id);
+		glDeleteTextures(1, &m_id);
+	}
 
 	Texture::Texture(Texture&& o) noexcept : m_id(std::exchange(o.m_id, 0)) {}
 
@@ -93,6 +119,7 @@ namespace sh
 	{
 		if (this != &o)
 		{
+			forgetTexture(m_id);
 			glDeleteTextures(1, &m_id);
 			m_id = std::exchange(o.m_id, 0);
 		}
@@ -101,7 +128,10 @@ namespace sh
 
 	void Texture::bind(unsigned int unit) const
 	{
+		if (unit < kTrackedUints && g_boundTexture[unit] == m_id) return;
+
 		glActiveTexture(GL_TEXTURE0 + unit);
 		glBindTexture(GL_TEXTURE_2D, m_id);
+		if (unit < kTrackedUints) g_boundTexture[unit] = m_id;
 	}
 }

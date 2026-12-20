@@ -74,5 +74,29 @@ namespace sh
 		glm::mat4 m_view{ 1.f };
 		glm::mat4 m_proj{ 1.f };
 		glm::vec2 m_screenSize{ 0.f };
+
+		// uniform locations which are looked up once
+		struct Locations
+		{
+			int model = -1;
+			int normalMatrix = -1;
+			int instanced = -1;
+			int ambient = -1;
+			int diffuse = -1;
+			int specular = -1;
+			int shininess = -1;
+			int lampModel = -1;
+			int lampColour = -1;
+		} m_loc;
+
+		// the material values that the main shader holds
+		struct SentMaterial
+		{
+			glm::vec3 ambient{ 0.f };
+			glm::vec3 diffuse{ 0.f };
+			glm::vec3 specular{ 0.f };
+			float shininess = 0.f;
+			bool valid = false;
+		} m_sentMaterial;
 	};
 }

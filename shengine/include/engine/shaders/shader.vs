@@ -20,6 +20,13 @@ uniform mat4 proj;
 uniform mat3 normalMatrix;
 uniform bool instanced;
 
+// the matrix that carries normals along with a model matrix
+mat3 normalMatrixOf(mat3 m)
+{
+	mat3 cofactor = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
+	return cofactor * (dot(m[0], cofactor[0]) < 0.0 ? -1.0 : 1.0);
+}
+
 void main()
 {
 	// normal draws use the uniforms, batched draws use the data stored for each copy
@@ -29,7 +36,7 @@ void main()
 	if (instanced)
 	{
 		modelMatrix = aInstanceModel;
-		normalMat = transpose(inverse(mat3(aInstanceModel)));
+		normalMat = normalMatrixOf(mat3(aInstanceModel));
 	}
 
 	vec4 worldPos = modelMatrix * vec4(aPos, 1.0);
