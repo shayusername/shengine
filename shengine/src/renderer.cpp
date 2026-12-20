@@ -25,6 +25,23 @@ namespace
 			"#define MAX_SPOT_LIGHTS " + std::to_string(sh::kMaxSpotLights) + "\n";
 	}
 
+	// default light
+	const sh::LightSet& defaultLights()
+	{
+		static const sh::LightSet lights = [] {
+			sh::DirectionalLight sun;
+			sun.direction = glm::vec3(0.f, 0.f, 1.f);
+			sun.ambient = glm::vec3(0.9f);
+			sun.diffuse = glm::vec3(0.5f);
+			sun.specular = glm::vec3(0.5f);
+
+			sh::LightSet set;
+			set.directional.push_back(sun);
+			return set;
+		}();
+		return lights;
+	}
+
 	int clampCount(std::size_t count, int maxCount)
 	{
 		return static_cast<int>(std::min(count, static_cast<std::size_t>(maxCount)));
@@ -79,29 +96,19 @@ namespace sh
 
 	void Renderer::begin(const Camera& cam, float aspectRatio)
 	{
-		m_state.setDepth(m_sceneDepth);
-		setCamera(cam, aspectRatio);
-		m_shader.use();
-
-		// basic direction light so that scene is not pitch black
-		m_shader.setInt("numDirLights", 1);
-		const std::string p = element("dirLights", 0);
-		m_shader.setVec3(p + "direction", glm::vec3(0.f, 0.f, 1.f));
-		m_shader.setVec3(p + "ambient", glm::vec3(0.9f));
-		m_shader.setVec3(p + "diffuse", glm::vec3(0.5f));
-		m_shader.setVec3(p + "specular", glm::vec3(0.5f));
-
-		// push the depth view uniforms
-		m_shader.use();
-		m_shader.setInt("uShowDepth", m_depthView ? 1 : 0);
-		m_shader.setFloat("uNear", m_near);
-		m_shader.setFloat("uFar", m_far);
+		begin(cam, aspectRatio, defaultLights());
 	}
 
 	void Renderer::begin(const Camera& cam, float aspectRatio, const LightSet& lights)
 	{
+		m_state.setDepth(m_sceneDepth);
 		setCamera(cam, aspectRatio);
 		m_shader.use();
+
+		// depth view is a debug mode of the main shader
+		m_shader.setInt("uShowDpeht", m_depthView ? 1 : 0);
+		m_shader.setFloat("uNear", m_near);
+		m_shader.setFloat("uFar", m_far);
 
 		// anything past the array limits is ignored
 		const int numDir = clampCount(lights.directional.size(), kMaxDirectionalLights);
