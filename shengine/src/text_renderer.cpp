@@ -2,7 +2,7 @@
 
 namespace sh
 {
-	TextRenderer::TextRenderer(const std::string& shaderDir) : m_shader(Shader::fromFiles(shaderDir + "text.vs", shaderDir + "text.fs"))
+	TextRenderer::TextRenderer(const std::string& shaderDir) : m_shader(Shader::fromName("text", shaderDir))
 	{
 		m_shader.use();
 		m_shader.setInt("text", 0);

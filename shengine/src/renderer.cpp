@@ -17,6 +17,14 @@ namespace
 		return std::string(array) + "[" + std::to_string(index) + "].";
 	}
 
+	// the shader's light arrays are sized from light header so the two can never disagree
+	std::string lightLimits()
+	{
+		return "#define MAX_DIR_LIGHTS " + std::to_string(sh::kMaxDirectionalLights) + "\n"
+			"#define MAX_POINT_LIGHTS " + std::to_string(sh::kMaxPointLights) + "\n"
+			"#define MAX_SPOT_LIGHTS " + std::to_string(sh::kMaxSpotLights) + "\n";
+	}
+
 	int clampCount(std::size_t count, int maxCount)
 	{
 		return static_cast<int>(std::min(count, static_cast<std::size_t>(maxCount)));
@@ -25,12 +33,9 @@ namespace
 
 namespace sh
 {
-	Renderer::Renderer(const std::string& shaderDir)
-		: m_shader(Shader::fromFiles(shaderDir + "shader.vs", shaderDir + "shader.fs"))
-		, m_lampShader(Shader::fromFiles(shaderDir + "lamp.vs", shaderDir + "lamp.fs"))
-		, m_cubeMesh(primitives::cube())
-		, m_whiteTexture(Texture::solid(255, 255, 255))
-		, m_text(shaderDir)
+	Renderer::Renderer(const std::string& shaderFolder) 
+		: m_shader(Shader::fromName("shader", shaderFolder, lightLimits())), m_lampShader(Shader::fromName("lamp", shaderFolder))
+		, m_cubeMesh(primitives::cube()), m_whiteTexture(Texture::solid(255, 255, 255)), m_text(shaderFolder)
 	{
 		m_shader.use();
 		m_shader.setInt("material.diffuseMap", 0);

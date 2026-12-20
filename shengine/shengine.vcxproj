@@ -200,6 +200,23 @@
     <None Include="include\engine\shaders\text.fs" />
     <None Include="include\engine\shaders\text.vs" />
   </ItemGroup>
+  <PropertyGroup>
+    <ShaderEmbedDir>$(MSBuildProjectDirectory)\include\engine\shaders</ShaderEmbedDir>
+    <ShaderEmbedOutput>$(IntDir)generated\shader_sources.cpp</ShaderEmbedOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ShaderEmbedInput Include="include\engine\shaders\*.vs;include\engine\shaders\*.fs;tools\embed_shaders.ps1" />
+    <UpToDateCheckInput Include="@(ShaderEmbedInput)" />
+  </ItemGroup>
+  <Target Name="GenerateShaderSources" Inputs="@(ShaderEmbedInput)" Outputs="$(ShaderEmbedOutput)">
+    <MakeDir Directories="$(IntDir)generated" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\embed_shaders.ps1&quot; -ShaderDir &quot;$(ShaderEmbedDir)&quot; -OutFile &quot;$(ShaderEmbedOutput)&quot;" />
+  </Target>
+  <Target Name="AddShaderSources" DependsOnTargets="GenerateShaderSources" BeforeTargets="ClCompile">
+    <ItemGroup>
+      <ClCompile Include="$(ShaderEmbedOutput)" />
+    </ItemGroup>
+  </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

@@ -12,7 +12,6 @@
 
     <!-- Engine source and shader directories -->
     <ShengineProjectIncludeDir>$(ShengineRoot)shengine\include\</ShengineProjectIncludeDir>
-    <ShengineShaderDir>$(ShengineProjectIncludeDir)engine\shaders\</ShengineShaderDir>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
@@ -27,7 +26,7 @@
     </Link>
 
     <PostBuildEvent>
-      <Command>if not exist "$(ProjectDir)shaders" mkdir "$(ProjectDir)shaders" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.vs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineShaderDir)*.fs" "$(ProjectDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ShengineBinDir)assimp*.dll" "$(OutDir)"</Command>
+		<Command>if exist "$(ShengineBinDir)assimp*.dll" xcopy /D /Y /I /Q "$(ShengineBinDir)assimp*.dll" "$(OutDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
 

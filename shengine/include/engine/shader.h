@@ -11,7 +11,7 @@ namespace sh
 	public:
 		Shader(const std::string& vertexSource, const std::string& fragmentSource);
 		static Shader fromFiles(const std::string& vertexPath, const std::string& fragmentPath);
-
+		static Shader fromName(const std::string& name, const std::string& folder = "", const std::string& defines = "");
 		~Shader();
 		Shader(const Shader&) = delete;
 		Shader& operator=(const Shader&) = delete;

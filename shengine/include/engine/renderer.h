@@ -21,7 +21,7 @@ namespace sh
 	class Renderer
 	{
 	public:
-		explicit Renderer(const std::string& shaderDir = "shaders/");
+		explicit Renderer(const std::string& shaderFolder = "");
 
 		void clear(const glm::vec4& colour);
 		void begin(const Camera& cam, float aspectRatio);

@@ -7,9 +7,9 @@ in vec3 InstanceDiffuse;
 
 out vec4 FragColour;
 
-#define MAX_DIR_LIGHTS   2
-#define MAX_POINT_LIGHTS 8
-#define MAX_SPOT_LIGHTS  4
+#if !defined(MAX_DIR_LIGHTS) || !defined(MAX_POINT_LIGHTS) || !defined(MAX_SPOT_LIGHTS)
+#error "the light limits are missing, they are added by the engine when the shader is compiled"
+#endif
 
 struct Material
 {
