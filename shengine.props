@@ -8,7 +8,6 @@
     <!-- Dependency directories -->
     <ShengineIncludeDir>$(ShengineRoot)include\</ShengineIncludeDir>
     <ShengineLibraryDir>$(ShengineRoot)lib\</ShengineLibraryDir>
-    <ShengineBinDir>$(ShengineRoot)bin\</ShengineBinDir>
 
     <!-- Engine source and shader directories -->
     <ShengineProjectIncludeDir>$(ShengineRoot)shengine\include\</ShengineProjectIncludeDir>
@@ -26,7 +25,7 @@
     </Link>
 
     <PostBuildEvent>
-		<Command>if exist "$(ShengineBinDir)assimp*.dll" xcopy /D /Y /I /Q "$(ShengineBinDir)assimp*.dll" "$(OutDir)"</Command>
+		<Command>if exist "$(ShengineLibraryDir)assimp*.dll" xcopy /D /Y /I /Q "$(ShengineLibraryDir)assimp*.dll" "$(OutDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
 

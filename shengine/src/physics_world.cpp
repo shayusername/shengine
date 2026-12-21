@@ -478,6 +478,13 @@ namespace sh
 
 	void PhysicsWorld::clear()
 	{
+		if (m_stepping)
+		{
+			// callbacks are still being handed these objects so they go once the step is done
+			m_pendingRemoval.insert(m_pendingRemoval.end(), m_objects.begin(), m_objects.end());
+			return;
+		}
+
 		m_objects.clear();
 		m_owned.clear();
 		m_pendingRemoval.clear();
