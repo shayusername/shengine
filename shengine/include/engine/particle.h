@@ -1,7 +1,11 @@
 #pragma once
+#include <algorithm>
 #include <random>
-#include "quad.h"
+#include <vector>
+#include <glm/glm.hpp>
+
 #include "instance_batch.h"
+#include "primitives.h"
 
 namespace sh
 {
@@ -10,6 +14,15 @@ namespace sh
 	class Particle
 	{
 	public:
+		// one particle
+		struct Item
+		{
+			glm::vec3 position{ 0.f };
+			glm::vec3 velocity{ 0.f };
+			glm::vec3 colour{ 1.f };
+			float age = 0.f;
+		};
+
 		Particle();
 
 		// extra settings
@@ -27,24 +40,17 @@ namespace sh
 		void update(float deltaTime);
 		void draw(Renderer& renderer) const;
 
-		int count() const { return static_cast<int>(m_quads.size()); }
-		const std::vector<Quad>& quads() const { return m_quads; }
-
+		int count() const { return static_cast<int>(m_items.size()); }
+		const std::vector<Item>& items() const { return m_items; }
 
 	private:
-		struct Motion
-		{
-			glm::vec3 velocity{ 0.f };
-			float age = 0.f;
-		};
-
 		void spawn(std::size_t index, float age);
+		void fillBatch(const glm::mat4& view) const;
 		float random(float low, float high);
 		glm::vec3 randomInSphere(float radius);
 
-		// mutable means that draw() can turn them to face the camera
-		mutable std::vector<Quad> m_quads;
-		std::vector<Motion> m_motion;
+		std::vector<Item> m_items;
+		float m_size = 0.f;
 
 		// every particle is draw in batch
 		mutable InstanceBatch m_batch;

@@ -47,6 +47,7 @@ namespace sh
 
 		std::size_t size() const { return m_instances.size(); }
 		bool empty() const{ return m_instances.empty(); }
+		std::vector<Instance>& instances() { m_dirty = true; return m_instances; }
 
 		// uploads anything that changed and draws all copies
 		void draw() const;

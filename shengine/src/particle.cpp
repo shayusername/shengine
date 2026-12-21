@@ -20,26 +20,16 @@ namespace sh
 		m_colourEnd = colourEnd;
 
 		const std::size_t count = static_cast<std::size_t>(std::max(density, 0));
-		const float size = std::max(particleSize, 0.f);
+		m_size = std::max(particleSize, 0.f);
 		const float life = std::max(lifetime, kMinLifetime);
 
 		// all particles share one mesh and one material
 		m_batch.setMesh(primitives::quad());
 		m_batch.m_material.specular = glm::vec3(0.f);
-		m_batch.reserve(count);
 
-		m_quads.clear();
-		m_motion.clear();
-		m_quads.reserve(count);
-		m_motion.resize(count);
-
+		m_items.assign(count, Item{});
 		for (std::size_t i = 0; i < count; ++i)
 		{
-			// create single particle
-			Quad& quad = m_quads.emplace_back();
-			quad.transform.scale = glm::vec3(size, size, 1.f);
-			quad.material.specular = glm::vec3(0.f);
-
 			// start particle part-way through its life so the collection is full on first frame
 			spawn(i, random(0.f, life));
 		}
@@ -56,37 +46,25 @@ namespace sh
 		const float life = std::max(lifetime, kMinLifetime);
 
 		// update the position by delta time
-		for (std::size_t i = 0; i < m_quads.size(); ++i)
+		for (std::size_t i = 0; i < m_items.size(); ++i)
 		{
-			Motion& motion = m_motion[i];
-			motion.age += dt;
+			Item& item = m_items[i];
+			item.age += dt;
 
-			if (motion.age >= life)
+			if (item.age >= life)
 			{
 				spawn(i, 0.f);
 				continue;
 			}
 
-			motion.velocity += gravity * dt;
-			m_quads[i].transform.position += motion.velocity * dt;
+			item.velocity += gravity * dt;
+			item.position += item.velocity * dt;
 		}
 	}
 
 	void Particle::draw(Renderer& renderer) const
 	{
-		if (billboard)
-		{
-			// quads face +Z so aim that at camera and camera's back is the 3rd row of matrix
-			const glm::mat4& view = renderer.view();
-			const glm::vec3 back(view[0][2], view[1][2], view[2][2]);
-			const glm::vec3 rotation(glm::degrees(-std::asin(std::clamp(back.y, -1.f, 1.f))), glm::degrees(std::atan2(back.x, back.z)), 0.f);
-
-			for (Quad& quad : m_quads) quad.transform.rotation = rotation;
-		}
-
-		// copy this frame's position and colours into the batch to draw all particles at once
-		m_batch.clear();
-		for (const Quad& quad : m_quads) m_batch.add(quad.transform, quad.material.ambient, quad.material.diffuse);
+		fillBatch(renderer.view());
 		renderer.draw(m_batch);
 	}
 
@@ -99,14 +77,47 @@ namespace sh
 		position += velocity * age + 0.5f * gravity * age * age;
 		velocity += gravity * age;
 
-		m_quads[index].transform.position = position;
-		m_motion[index].velocity = velocity;
-		m_motion[index].age = age;
+		Item& item = m_items[index];
+		item.position = position;
+		item.velocity = velocity;
+		item.age = age;
 
 		// pick random colour between two colours or same colour produces one result
-		const glm::vec3 colour = m_colourStart + (m_colourEnd - m_colourStart) * random(0.f, 1.f);
-		m_quads[index].material.ambient = colour;
-		m_quads[index].material.diffuse = colour;
+		item.colour = m_colourStart + (m_colourEnd - m_colourStart) * random(0.f, 1.f);
+	}
+
+	void Particle::fillBatch(const glm::mat4& view) const
+	{
+		// every particle has the same size and faces same direction
+		glm::vec3 axisX(m_size, 0.f, 0.f);
+		glm::vec3 axisY(0.f, m_size, 0.f);
+		glm::vec3 axisZ(0.f, 0.f, 1.f);
+
+		if (billboard)
+		{
+			// the rows of the view matrix and the camera's directions
+			axisX = glm::vec3(view[0][0], view[1][0], view[2][0]) * m_size;
+			axisY = glm::vec3(view[0][1], view[1][1], view[2][1]) * m_size;
+			axisZ = glm::vec3(view[0][2], view[1][2], view[2][2]);
+		}
+
+		const glm::vec4 columnX(axisX, 0.f);
+		const glm::vec4 columnY(axisY, 0.f);
+		const glm::vec4 columnZ(axisZ, 0.f);
+
+		std::vector<InstanceBatch::Instance>& instances = m_batch.instances();
+		instances.resize(m_items.size());
+		for (std::size_t i = 0; i < m_items.size(); ++i)
+		{
+			const Item& item = m_items[i];
+			InstanceBatch::Instance& instance = instances[i];
+			instance.model[0] = columnX;
+			instance.model[1] = columnY;
+			instance.model[2] = columnZ;
+			instance.model[3] = glm::vec4(item.position, 1.f);
+			instance.ambient = item.colour;
+			instance.diffuse = item.colour;
+		}
 	}
 
 	float Particle::random(float low, float high)
