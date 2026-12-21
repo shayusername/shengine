@@ -2,7 +2,7 @@
 
 namespace sh
 {
-	Camera::Camera(glm::vec3 pos, glm::vec3 u, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(SENSITIVITY), zoom(ZOOM)
+	Camera::Camera(glm::vec3 pos, glm::vec3 u, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(kDefaultSensitivity), zoom(kDefaultZoom)
 	{
 		position = pos;
 		worldUp = u;
@@ -12,7 +12,7 @@ namespace sh
 		updateCamera();
 	}
 
-	Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(SENSITIVITY), zoom(ZOOM)
+	Camera::Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float s, float y, float p) : front(glm::vec3(0.f, 0.f, -1.f)), sensitivity(kDefaultSensitivity), zoom(kDefaultZoom)
 	{
 		position = glm::vec3(posX, posY, posZ);
 		worldUp = glm::vec3(upX, upY, upZ);
@@ -22,14 +22,14 @@ namespace sh
 		updateCamera();
 	}
 
-	void Camera::processKeyboard(movement direction, float deltaTime)
+	void Camera::processKeyboard(Movement direction, float deltaTime)
 	{
 		// camera input
 		float velocity = speed * deltaTime;
-		if (direction == FORWARD) position += front * velocity;
-		if (direction == BACKWARD) position -= front * velocity;
-		if (direction == LEFT) position -= right * velocity;
-		if (direction == RIGHT) position += right * velocity;
+		if (direction == Movement::Forward) position += front * velocity;
+		if (direction == Movement::Backward) position -= front * velocity;
+		if (direction == Movement::Left) position -= right * velocity;
+		if (direction == Movement::Right) position += right * velocity;
 	}
 
 	void Camera::processInput(const Input& input, float deltaTime)
@@ -45,7 +45,7 @@ namespace sh
 		processMouseScroll(input.scrollDelta());
 	}
 
-	void Camera::processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch)
+	void Camera::processMouseMovement(double xoffset, double yoffset, bool constrainPitch)
 	{
 		// apply sensitivity
 		xoffset *= sensitivity;
@@ -56,8 +56,11 @@ namespace sh
 		pitch += static_cast<float>(yoffset);
 
 		// add constraints 
-		if (pitch > 89.f) pitch = 89.f;
-		if (pitch < -89.f) pitch = -89.f;
+		if (constrainPitch)
+		{
+			if (pitch > 89.f) pitch = 89.f;
+			if (pitch < -89.f) pitch = -89.f;
+		}
 
 		updateCamera();
 	}

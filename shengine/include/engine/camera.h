@@ -8,30 +8,32 @@
 
 #include "input.h"
 
-enum movement {
-	FORWARD,
-	BACKWARD,
-	LEFT,
-	RIGHT,
-};
-
-const float YAW = -90.f;
-const float PITCH = 0.f;
-const float SPEED = 5.f;
-const float SENSITIVITY = 0.1f;
-const float ZOOM = 45.f;
-
 namespace sh 
 {
+	enum Movement 
+	{
+		Forward,
+		Backward,
+		Left,
+		Right,
+	};
+
 	class Camera
 	{
 	public:
-		Camera(glm::vec3 pos = glm::vec3(0.f, 0.f, 0.f), glm::vec3 u = glm::vec3(0.f, 1.f, 0.f), float s = SPEED, float y = YAW, float p = PITCH);
+		// what a camera starts with
+		static constexpr float kDefaultYaw = -90.f;
+		static constexpr float kDefaultPitch = 0.f;
+		static constexpr float kDefaultSpeed = 12.f;
+		static constexpr float kDefaultSensitivity = 0.1f;
+		static constexpr float kDefaultZoom = 45.f;
+
+		Camera(glm::vec3 pos = glm::vec3(0.f, 0.f, 0.f), glm::vec3 u = glm::vec3(0.f, 1.f, 0.f), float s = kDefaultSpeed, float y = kDefaultYaw, float p = kDefaultPitch);
 		Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float s, float y, float p);
 
-		void processKeyboard(movement direction, float deltaTime);
+		void processKeyboard(Movement direction, float deltaTime);
 		void processInput(const Input& input, float deltaTime);
-		void processMouseMovement(double xoffset, double yoffset, GLboolean constrainPitch = true);
+		void processMouseMovement(double xoffset, double yoffset, bool constrainPitch = true);	// false lets the camera look past straight up or down and flip over
 		void processMouseScroll(double yoffset);
 		void processLook(const Input& input);
 
@@ -42,8 +44,8 @@ namespace sh
 		glm::mat4 getViewMatrix() const { return glm::lookAt(position, position + front, up); }
 		glm::vec3 getPos() const { return position; }
 		glm::vec3 getRight() const { return right; }
-		glm::vec3 getFront() { return front; }
-		glm::vec3 getUp() { return up; }
+		glm::vec3 getFront() const { return front; }
+		glm::vec3 getUp() const { return up; }
 		float getZoom() const { return zoom; }
 
 	private:
