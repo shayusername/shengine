@@ -1,5 +1,4 @@
 #pragma once
-#include <map>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -7,6 +6,7 @@
 #include <glm/glm.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 
 #include "game_object.h"
@@ -20,8 +20,11 @@ namespace sh
 		float fixedTimeStep = 1.f / 120.f; // the simulation always advances in steps this size
 		int maxStepsPerFrame = 10; // a very slow frame makes the game slow down instead of spiralling
 		int solverIterations = 4; // more = steadier stacks, a little slower
+		float broadphaseCellSize = 0.f; // 0 = chosen from the size of your objects
+		
+		PhysicsWorld();
+		~PhysicsWorld();
 
-		PhysicsWorld() = default;
 		PhysicsWorld(const PhysicsWorld&) = delete;
 		PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
@@ -47,8 +50,6 @@ namespace sh
 		const std::vector<GameObject*>& objects() const { return m_objects; }
 
 	private:
-		using Pair = std::pair<GameObject*, GameObject*>;
-
 		void applyForces(float dt);
 		void simulate(float dt);
 		void flushRemovals();
@@ -56,7 +57,8 @@ namespace sh
 		std::vector<GameObject*> m_objects;
 		std::vector<std::unique_ptr<GameObject>> m_owned;
 		std::vector<GameObject*> m_pendingRemoval;
-		std::map<Pair, bool> m_activePairs;	// pairs touching at the end of the last step
+		struct Scratch;
+		std::unique_ptr<Scratch> m_scratch;
 		float m_accumulator = 0.f;
 		bool m_stepping = false;
 	};

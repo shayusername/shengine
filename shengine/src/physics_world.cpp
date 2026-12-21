@@ -164,10 +164,11 @@ namespace
 	{
 		GameObject* a = nullptr;
 		GameObject* b = nullptr;
-		glm::vec3 normal{ 0.f };// from b towards a
+		glm::vec3 normal{ 0.f }; // from b towards a
 		float depth = 0.f;
 		glm::vec3 relativeVelocity{ 0.f }; // a minus b, measured before any response
 		bool trigger = false;
+		std::uint64_t order = 0;
 	};
 
 	// bounce and friction, as velocity changes along and across the contact normal
@@ -240,10 +241,215 @@ namespace
 	}
 
 	std::pair<GameObject*, GameObject*> pairKey(GameObject* a, GameObject* b) { return std::less<GameObject*>()(a, b) ? std::make_pair(a, b) : std::make_pair(b, a); }
+
+	using Pair = std::pair<GameObject*, GameObject*>;
+
+	struct ActivePair
+	{
+		Pair key;
+		bool trigger;
+	};
+
+	// true if this list holds the pair
+	bool hasPair(const std::vector<ActivePair>& sorted, const Pair& key)
+	{
+		const auto it = std::lower_bound(sorted.begin(), sorted.end(), key, [](const ActivePair& p, const Pair& k) { return p.key < k; });
+		return it != sorted.end() && it->key == key;
+	}
+
+	// finds the pairs of objects whose boxes might overlap
+	class Broadphase
+	{
+	public:
+		void build(const std::vector<GameObject*>& objects, const std::vector<Collider>& colliders, float cellSize)
+		{
+			const size_t n = objects.size();
+			m_state.assign(n, State::Skip);
+			m_boxMin.resize(n);
+			m_boxMax.resize(n);
+			m_low.resize(n);
+			m_high.resize(n);
+			m_large.clear();
+			m_sizes.clear();
+			m_hasMovers = false;
+
+			// the box of everything that takes part
+			for (size_t i = 0; i < n; ++i)
+			{
+				if (!canCollide(*objects[i])) continue;
+
+				const Collider& c = colliders[i];
+				const float reach = std::max({ std::abs(c.centre.x), std::abs(c.centre.y), std::abs(c.centre.z), c.halfSize.x, c.halfSize.y, c.halfSize.z });
+				const glm::vec3 pad(0.01f + 1e-5f * reach);
+				const glm::vec3 low = c.centre - c.halfSize - pad;
+				const glm::vec3 high = c.centre + c.halfSize + pad;
+				if (glm::any(glm::isnan(low)) || glm::any(glm::isnan(high))) continue;
+
+				const bool fixed = isImmovable(*objects[i]);
+				m_boxMin[i] = low;
+				m_boxMax[i] = high;
+				m_state[i] = fixed ? State::GridFixed : State::GridMover;
+				if (!fixed)
+				{
+					m_hasMovers = true;
+					m_sizes.push_back(std::max({ high.x - low.x, high.y - low.y, high.z - low.z }));
+				}
+			}
+			if (!m_hasMovers) return; // two fixed things never matter to each other
+
+			// the cell size is about twice a typical moving object
+			float cell = cellSize;
+			if (!(cell > 0.f))
+			{
+				const auto middle = m_sizes.begin() + m_sizes.size() / 2;
+				std::nth_element(m_sizes.begin(), middle, m_sizes.end());
+				cell = *middle * 2.f;
+			}
+			cell = std::isfinite(cell) ? std::max(cell, 0.05f) : 1.f;
+			const float inverse = 1.f / cell;
+
+			// which cells each object covers
+			size_t entries = 0;
+			for (size_t i = 0; i < n; ++i)
+			{
+				if (m_state[i] == State::Skip) continue;
+
+				glm::ivec3 low(0), high(0);
+				double cells = 1.0;
+				bool fits = true;
+				for (int axis = 0; axis < 3 && fits; ++axis)
+				{
+					const float first = std::floor(m_boxMin[i][axis] * inverse);
+					const float last = std::floor(m_boxMax[i][axis] * inverse);
+					fits = first > -kFarthestCell && last < kFarthestCell;
+					if (!fits) break;
+					low[axis] = static_cast<int>(first);
+					high[axis] = static_cast<int>(last);
+					cells *= static_cast<double>(high[axis] - low[axis] + 1);
+				}
+
+				if (!fits || cells > kMaxCellsPerObject)
+				{
+					m_state[i] = m_state[i] == State::GridFixed ? State::LargeFixed : State::LargeMover;
+					m_large.push_back(static_cast<std::uint32_t>(i));
+					continue;
+				}
+				m_low[i] = low;
+				m_high[i] = high;
+				entries += static_cast<size_t>(cells);
+			}
+
+			// the grid itself
+			size_t buckets = 16;
+			while (buckets < entries * 2) buckets *= 2;
+			m_mask = static_cast<std::uint32_t>(buckets - 1);
+			m_head.assign(buckets, -1);
+			m_next.resize(entries);
+			m_entryObject.resize(entries);
+
+			int entry = 0;
+			for (size_t i = 0; i < n; ++i)
+			{
+				if (m_state[i] != State::GridMover && m_state[i] != State::GridFixed) continue;
+				for (int z = m_low[i].z; z <= m_high[i].z; ++z)
+					for (int y = m_low[i].y; y <= m_high[i].y; ++y)
+						for (int x = m_low[i].x; x <= m_high[i].x; ++x)
+						{
+							const std::uint32_t bucket = bucketOf(x, y, z);
+							m_entryObject[entry] = static_cast<std::uint32_t>(i);
+							m_next[entry] = m_head[bucket];
+							m_head[bucket] = entry++;
+						}
+			}
+		}
+
+		// calls found with i < j
+		template <typename Found>
+		void forEachCandidate(Found&& found)
+		{
+			if (!m_hasMovers) return;
+			const size_t n = m_state.size();
+
+			// small moving objects look in the cells they cover
+			m_seen.assign(n, 0);
+			std::uint32_t tag = 0;
+			for (size_t i = 0; i < n; ++i)
+			{
+				if (m_state[i] != State::GridMover) continue;
+
+				m_seen[i] = ++tag;	// an object is never paired with itself
+				for (int z = m_low[i].z; z <= m_high[i].z; ++z)
+					for (int y = m_low[i].y; y <= m_high[i].y; ++y)
+						for (int x = m_low[i].x; x <= m_high[i].x; ++x)
+							for (int e = m_head[bucketOf(x, y, z)]; e >= 0; e = m_next[e])
+							{
+								const std::uint32_t j = m_entryObject[e];
+								if (m_seen[j] == tag) continue;
+								m_seen[j] = tag;
+
+								if (m_state[j] == State::GridMover && j < i) continue;	// two movers are reported from the lower one's side
+								found(std::min<std::uint32_t>(static_cast<std::uint32_t>(i), j), std::max<std::uint32_t>(static_cast<std::uint32_t>(i), j));
+							}
+			}
+
+			// larger objects are checked against everything
+			for (const std::uint32_t big : m_large)
+			{
+				const bool bigFixed = isFixed(m_state[big]);
+				for (std::uint32_t k = 0; k < n; ++k)
+				{
+					const State other = m_state[k];
+					if (k == big || other == State::Skip) continue;
+					if (bigFixed && isFixed(other)) continue;
+					if ((other == State::LargeMover || other == State::LargeFixed) && k < big) continue;	// reported from k's side
+					found(std::min(big, k), std::max(big, k));
+				}
+			}
+		}
+
+	private:
+		enum class State : std::uint8_t { Skip, GridMover, GridFixed, LargeMover, LargeFixed };
+
+		static constexpr float kFarthestCell = 1e8f;
+		static constexpr double kMaxCellsPerObject = 64.0;
+
+		static bool isFixed(State s) { return s == State::GridFixed || s == State::LargeFixed; }
+
+		std::uint32_t bucketOf(int x, int y, int z) const
+		{
+			std::uint32_t h = (static_cast<std::uint32_t>(x) * 73856093u) ^ (static_cast<std::uint32_t>(y) * 19349663u) ^ (static_cast<std::uint32_t>(z) * 83492791u);
+			h ^= h >> 16; h *= 0x85ebca6bu; h ^= h >> 13; h *= 0xc2b2ae35u; h ^= h >> 16;
+			return h & m_mask;
+		}
+
+		// kept between steps so that building the grid doesn't allocate
+		std::vector<State> m_state;
+		std::vector<glm::vec3> m_boxMin, m_boxMax;
+		std::vector<glm::ivec3> m_low, m_high;
+		std::vector<std::uint32_t> m_large, m_entryObject, m_seen;
+		std::vector<int> m_head, m_next;
+		std::vector<float> m_sizes;
+		std::uint32_t m_mask = 0;
+		bool m_hasMovers = false;
+	};
 }
 
 namespace sh
 {
+	// buffers kept between steps so a step doesn't allocate
+	struct PhysicsWorld::Scratch
+	{
+		std::vector<Collider> colliders;
+		std::vector<Contact> contacts;
+		std::vector<Event> events;
+		std::vector<ActivePair> active;
+		std::vector<ActivePair> touching;
+		Broadphase broadphase;
+	};
+
+	PhysicsWorld::PhysicsWorld() : m_scratch(std::make_unique<Scratch>()) {}
+	PhysicsWorld::~PhysicsWorld() = default;
+
 	void PhysicsWorld::add(GameObject& object) { if (std::find(m_objects.begin(), m_objects.end(), &object) == m_objects.end()) m_objects.push_back(&object); }
 
 	void PhysicsWorld::remove(GameObject& object)
@@ -254,13 +460,19 @@ namespace sh
 
 	void PhysicsWorld::flushRemovals()
 	{
-		for (GameObject* doomed : m_pendingRemoval)
-		{
-			m_objects.erase(std::remove(m_objects.begin(), m_objects.end(), doomed), m_objects.end());
-			// forget its contacts, so nothing is mistaken for it if the memory gets reused
-			for (auto it = m_activePairs.begin(); it != m_activePairs.end();) it = (it->first.first == doomed || it->first.second == doomed) ? m_activePairs.erase(it) : std::next(it);
-			m_owned.erase(std::remove_if(m_owned.begin(), m_owned.end(), [doomed](const std::unique_ptr<GameObject>& o) { return o.get() == doomed; }), m_owned.end());
-		}
+		if (m_pendingRemoval.empty()) return;
+
+		// sort the doomed once and then each list is cleaned in a single pass
+		std::vector<GameObject*>& doomed = m_pendingRemoval;
+		std::sort(doomed.begin(), doomed.end(), std::less<GameObject*>());
+		doomed.erase(std::unique(doomed.begin(), doomed.end()), doomed.end());
+		const auto isDoomed = [&doomed](GameObject* o) { return std::binary_search(doomed.begin(), doomed.end(), o, std::less<GameObject*>()); };
+
+		m_objects.erase(std::remove_if(m_objects.begin(), m_objects.end(), isDoomed), m_objects.end());
+		// forget their contacts so nothing is mistaken for them if the memory gets reused
+		std::vector<ActivePair>& active = m_scratch->active;
+		active.erase(std::remove_if(active.begin(), active.end(), [&](const ActivePair& p) { return isDoomed(p.key.first) || isDoomed(p.key.second); }), active.end());
+		m_owned.erase(std::remove_if(m_owned.begin(), m_owned.end(), [&](const std::unique_ptr<GameObject>& o) { return isDoomed(o.get()); }), m_owned.end());
 		m_pendingRemoval.clear();
 	}
 
@@ -269,7 +481,7 @@ namespace sh
 		m_objects.clear();
 		m_owned.clear();
 		m_pendingRemoval.clear();
-		m_activePairs.clear();
+		m_scratch->active.clear();
 		m_accumulator = 0.f;
 	}
 
@@ -303,6 +515,7 @@ namespace sh
 	void PhysicsWorld::simulate(float dt)
 	{
 		SimulationScope scope(m_stepping);
+		Scratch& s = *m_scratch;
 
 		// 1. move everything that can move
 		for (GameObject* o : m_objects)
@@ -316,28 +529,23 @@ namespace sh
 			o->transform.position += p.velocity * dt;
 		}
 
-		// 2. find every touching pair: a cheap box test first, then the exact test for the two shapes
-		const size_t count = m_objects.size();
-		std::vector<Collider> colliders;
-		colliders.reserve(count);
-		for (const GameObject* o : m_objects) colliders.push_back(o->collider());
+		// 2. find every touching pair: the grid suggests the pairs that could touch, then a cheap box test, then the exact test for the two shapes
+		s.colliders.clear();
+		for (const GameObject* o : m_objects) s.colliders.push_back(o->collider());
 
-		std::vector<Contact> contacts;
-		for (size_t i = 0; i < count; ++i)
-		{
-			GameObject& a = *m_objects[i];
-			if (!canCollide(a)) continue;
+		std::vector<Contact>& contacts = s.contacts;
+		contacts.clear();
 
-			for (size_t j = i + 1; j < count; ++j)
+		s.broadphase.build(m_objects, s.colliders, broadphaseCellSize);
+		s.broadphase.forEachCandidate([&](std::uint32_t i, std::uint32_t j)	// always i < j
 			{
+				GameObject& a = *m_objects[i];
 				GameObject& b = *m_objects[j];
-				if (!canCollide(b)) continue;
-				if (isImmovable(a) && isImmovable(b)) continue;	// two fixed things never matter to each other
-				if (!(a.physics.layer & b.physics.mask) || !(b.physics.layer & a.physics.mask)) continue;
-				if (!aabbOverlap(colliders[i], colliders[j])) continue;
+				if (!(a.physics.layer & b.physics.mask) || !(b.physics.layer & a.physics.mask)) return;
+				if (!aabbOverlap(s.colliders[i], s.colliders[j])) return;
 
 				Overlap overlap;
-				if (!detect(a, colliders[i], b, colliders[j], overlap)) continue;
+				if (!detect(a, s.colliders[i], b, s.colliders[j], overlap)) return;
 
 				Contact c;
 				c.a = &a;
@@ -346,9 +554,12 @@ namespace sh
 				c.depth = overlap.depth;
 				c.relativeVelocity = velocityOf(a) - velocityOf(b);	// recorded before the response changes it
 				c.trigger = a.physics.isTrigger || b.physics.isTrigger;
+				c.order = (static_cast<std::uint64_t>(i) << 32) | j;
 				contacts.push_back(c);
-			}
-		}
+			});
+
+		// the grid finds pairs in its own order, but the solver should always see them in object order
+		std::sort(contacts.begin(), contacts.end(), [](const Contact& x, const Contact& y) { return x.order < y.order; });
 
 		// 3. respond to the solid ones (triggers only report)
 		for (int i = 0; i < solverIterations; ++i) for (const Contact& c : contacts) if (!c.trigger) resolveVelocity(c);
@@ -362,30 +573,32 @@ namespace sh
 			if (c.normal.y < -kGroundNormalY) c.b->physics.grounded = true;
 		}
 
-		// 5. work out state by comparing with last step's touching pairs
-		std::vector<Event> events;
-		std::map<Pair, bool> touching;
+		// 5. work out state by comparing with last step's touching pairs (both lists are sorted by key)
+		std::vector<Event>& events = s.events;
+		events.clear();
+		s.touching.clear();
 
 		for (const Contact& c : contacts)
 		{
 			const Pair key = pairKey(c.a, c.b);
-			touching[key] = c.trigger;
+			s.touching.push_back({ key, c.trigger });
 
-			const Phase phase = m_activePairs.count(key) ? Phase::Stay : Phase::Enter;
+			const Phase phase = hasPair(s.active, key) ? Phase::Stay : Phase::Enter;
 			const float impact = std::abs(glm::dot(c.relativeVelocity, c.normal));
 
 			// each object is told about the other, with the normal pointing the way *it* gets pushed
 			events.push_back({ c.a, Collision{ c.b, c.normal, c.depth, c.relativeVelocity, impact }, phase, c.trigger });
 			events.push_back({ c.b, Collision{ c.a, -c.normal, c.depth, -c.relativeVelocity, impact }, phase, c.trigger });
 		}
+		std::sort(s.touching.begin(), s.touching.end(), [](const ActivePair& x, const ActivePair& y) { return x.key < y.key; });
 
-		for (const auto& [key, wasTrigger] : m_activePairs)
+		for (const ActivePair& old : s.active)
 		{
-			if (touching.count(key)) continue;
-			events.push_back({ key.first,  Collision{ key.second, glm::vec3(0.f), 0.f, glm::vec3(0.f), 0.f }, Phase::Exit, wasTrigger });
-			events.push_back({ key.second, Collision{ key.first,  glm::vec3(0.f), 0.f, glm::vec3(0.f), 0.f }, Phase::Exit, wasTrigger });
+			if (hasPair(s.touching, old.key)) continue;
+			events.push_back({ old.key.first,  Collision{ old.key.second, glm::vec3(0.f), 0.f, glm::vec3(0.f), 0.f }, Phase::Exit, old.trigger });
+			events.push_back({ old.key.second, Collision{ old.key.first,  glm::vec3(0.f), 0.f, glm::vec3(0.f), 0.f }, Phase::Exit, old.trigger });
 		}
-		m_activePairs = std::move(touching);
+		s.active.swap(s.touching);
 
 		// everything above is finished, so callbacks are free to change the world (removal waits for step 6)
 		for (const Event& e : events) fire(e);
