@@ -69,10 +69,11 @@ namespace sh
 	{
 		m_mouseDelta = glm::vec2(0.f);
 		m_scrollDelta = 0.f;
-		glfwPollEvents();	// callbacks fire here and fill the deltas above
+		glfwPollEvents(); // callbacks fire here and fill the deltas above
 
 		double now = glfwGetTime();
-		m_deltaTime = static_cast<float>(now - m_lastFrameTime);
+		m_rawDeltaTime = static_cast<float>(now - m_lastFrameTime);
+		m_deltaTime = std::min(m_rawDeltaTime, m_maxDeltaTime);
 		m_lastFrameTime = now;
 
 		if (m_input) m_input->update();

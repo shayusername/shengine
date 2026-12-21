@@ -56,6 +56,10 @@ namespace sh
 		glm::vec3 velocity{ 0.f };
 		glm::vec3 force{ 0.f }; // accumulated by addForce(), consumed by the world each frame
 		bool grounded = false; // set by the world: something solid is underneath
+
+		glm::vec3 previousPosition{ 0.f };	// where the object was before the latest step
+		glm::vec3 simulatedPosition{ 0.f };	// where the world last left it, so a move made by the game can be told apart
+		float renderBlend = 1.f; // how far from previousPosition towards transform.position to draw
 	};
 
 	struct Collision
@@ -93,6 +97,14 @@ namespace sh
 		void addForce(const glm::vec3& force); // push for this frame
 		void addImpulse(const glm::vec3& impulse); // instant change of velocity, scaled by mass
 		bool isGrounded() const { return physics.grounded; }
+
+		// where to draw this object
+		glm::vec3 renderPosition() const
+		{
+			if (transform.position != physics.simulatedPosition) return transform.position;
+			if (physics.renderBlend >= 1.f) return transform.position;
+			return physics.previousPosition + (transform.position - physics.previousPosition) * physics.renderBlend;
+		}
 
 		// geometry
 		const Mesh& mesh() const { return *m_mesh; }

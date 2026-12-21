@@ -197,7 +197,9 @@ namespace sh
 	void Renderer::draw(const GameObject& object)
 	{
 		if (!object.visible) return;
-		drawMesh(object.mesh(), object.material, object.transform.matrix());
+		Transform drawn = object.transform;
+		drawn.position = object.renderPosition();
+		drawMesh(object.mesh(), object.material, drawn.matrix());
 	}
 
 	void Renderer::draw(const Mesh& mesh, const Transform& transform)

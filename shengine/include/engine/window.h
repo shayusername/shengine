@@ -4,6 +4,7 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <stdexcept>
+#include <algorithm>
 
 namespace sh
 {
@@ -25,6 +26,9 @@ namespace sh
 		void endFrame();
 
 		float deltaTime() const { return m_deltaTime; }
+		float rawDeltaTime() const { return m_rawDeltaTime; }
+		float maxDeltaTime() const { return m_maxDeltaTime; }
+		void setMaxDeltaTime(float seconds) { m_maxDeltaTime = std::max(seconds, 0.001f); }
 		int width() const { return m_width; }
 		int height() const { return m_height; }
 		float aspectRatio() const;
@@ -50,6 +54,8 @@ namespace sh
 		int m_height;
 
 		float m_deltaTime = 0.f;
+		float m_rawDeltaTime = 0.f;
+		float m_maxDeltaTime = 0.1f;
 		double m_lastFrameTime = 0.0;
 
 		glm::vec2 m_mouseDelta{ 0.f };

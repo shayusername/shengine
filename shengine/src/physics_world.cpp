@@ -497,6 +497,16 @@ namespace sh
 			simulate(fixedTimeStep);
 			m_accumulator -= fixedTimeStep;
 		}
+
+		// leave drawing what it needs
+		const float blend = interpolate ? std::clamp(m_accumulator / fixedTimeStep, 0.f, 1.f) : 1.f;
+		for (GameObject* o : m_objects)
+		{
+			Physics& p = o->physics;
+			if (o->transform.position != p.simulatedPosition) p.previousPosition = o->transform.position;	// the game moved it, so don't smooth from the old spot
+			p.simulatedPosition = o->transform.position;
+			p.renderBlend = blend;
+		}
 	}
 
 	// forces added by the game this frame become velocity once per frame
@@ -521,6 +531,7 @@ namespace sh
 		for (GameObject* o : m_objects)
 		{
 			Physics& p = o->physics;
+			p.previousPosition = o->transform.position;
 			p.grounded = false;	// worked out again below from this step's contacts
 			if (!p.enabled || isImmovable(*o)) continue;
 
@@ -599,6 +610,9 @@ namespace sh
 			events.push_back({ old.key.second, Collision{ old.key.first,  glm::vec3(0.f), 0.f, glm::vec3(0.f), 0.f }, Phase::Exit, old.trigger });
 		}
 		s.active.swap(s.touching);
+
+		// remember where the simulation left everything
+		for (GameObject* o : m_objects) o->physics.simulatedPosition = o->transform.position;
 
 		// everything above is finished, so callbacks are free to change the world (removal waits for step 6)
 		for (const Event& e : events) fire(e);

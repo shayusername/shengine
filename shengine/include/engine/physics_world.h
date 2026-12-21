@@ -20,6 +20,7 @@ namespace sh
 		float fixedTimeStep = 1.f / 120.f; // the simulation always advances in steps this size
 		int maxStepsPerFrame = 10; // a very slow frame makes the game slow down instead of spiralling
 		int solverIterations = 4; // more = steadier stacks, a little slower
+		bool interpolate = true; // draw objects between their last two physics steps
 		float broadphaseCellSize = 0.f; // 0 = chosen from the size of your objects
 		
 		PhysicsWorld();
