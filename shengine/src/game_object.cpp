@@ -1,4 +1,4 @@
-#include "../include/engine/game_object.h"
+#include "shengine/game_object.h"
 
 namespace
 {

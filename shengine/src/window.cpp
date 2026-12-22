@@ -1,5 +1,5 @@
-#include "../include/engine/window.h"
-#include "../include/engine/input.h"
+#include "shengine/window.h"
+#include "shengine/input.h"
 
 namespace sh
 {

@@ -1,4 +1,4 @@
-#include "../include/engine/model.h"
+#include "shengine/model.h"
 
 namespace
 {

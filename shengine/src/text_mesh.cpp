@@ -1,5 +1,5 @@
-#include "../include/engine/text_mesh.h"
-#include "../include/engine/font.h"
+#include "shengine/text_mesh.h"
+#include "shengine/font.h"
 
 namespace sh
 {

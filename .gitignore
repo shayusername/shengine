@@ -364,3 +364,8 @@ FodyWeavers.xsd
 
 # Documentation
 shengine-documentation.pdf
+
+# CMake build folders
+build/
+out/
+CMakeUserPresets.json

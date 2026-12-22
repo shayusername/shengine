@@ -1,4 +1,4 @@
-#include "../include/engine/camera.h"
+#include "shengine/camera.h"
 
 namespace sh
 {

@@ -1,11 +1,11 @@
-#include "../include/engine/shader.h"
-#include "../include/engine/embedded_shaders.h"
+#include "shengine/shader.h"
+#include "shengine/embedded_shaders.h"
 
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
-#include "filesystem"
+#include <filesystem>
 #include <glm/gtc/type_ptr.hpp>
 
 namespace

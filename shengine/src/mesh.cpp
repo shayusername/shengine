@@ -1,4 +1,4 @@
-#include "../include/engine/mesh.h"
+#include "shengine/mesh.h"
 
 #include <cstddef>
 #include <stdexcept>

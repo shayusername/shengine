@@ -1,11 +1,11 @@
-#include "../include/engine/texture.h"
+#include "shengine/texture.h"
 
 #include <memory>
 #include <stdexcept>
 #include <utility>
 
 #define STB_IMAGE_IMPLEMENTATION
-#include "../external/stb/stb_image.h"
+#include <stb_image.h>
 
 namespace
 {
