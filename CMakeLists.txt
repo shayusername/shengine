@@ -29,13 +29,21 @@ add_custom_command(
 
 # ---- the engine
 file(GLOB SHENGINE_SOURCES CONFIGURE_DEPENDS shengine/src/*.cpp)
-add_library(shengine STATIC ${SHENGINE_SOURCES} "${SHENGINE_SHADER_SOURCE}")
+file(GLOB SHENGINE_HEADERS CONFIGURE_DEPENDS shengine/include/shengine/*.h)
+add_library(shengine STATIC ${SHENGINE_SOURCES} ${SHENGINE_HEADERS} ${SHENGINE_SHADERS} "${SHENGINE_SHADER_SOURCE}")
 add_library(shengine::shengine ALIAS shengine)
 
 target_include_directories(shengine PUBLIC shengine/include shengine/external/stb)
 target_compile_features(shengine PUBLIC cxx_std_20)
 target_link_libraries(shengine PUBLIC glad glm::glm glfw assimp::assimp freetype)
 
+# Visual Studio: list the engine's headers and shaders in the project, in folders that match the repository
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/shengine" FILES ${SHENGINE_SOURCES} ${SHENGINE_HEADERS} ${SHENGINE_SHADERS})
+source_group(generated FILES "${SHENGINE_SHADER_SOURCE}")
+set_target_properties(glad PROPERTIES FOLDER dependencies)
+
 if(SHENGINE_BUILD_TEMPLATE)
 	add_subdirectory(templates/game)
+	# Visual Studio: F5 runs the template game
+	set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT game)
 endif()
