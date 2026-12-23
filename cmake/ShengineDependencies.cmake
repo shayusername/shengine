@@ -44,7 +44,12 @@ set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
 set(SKIP_INSTALL_ALL ON CACHE BOOL "" FORCE)
 FetchContent_Declare(freetype GIT_REPOSITORY https://github.com/freetype/freetype.git GIT_TAG VER-2-14-3 GIT_SHALLOW TRUE)
 
-FetchContent_MakeAvailable(glfw glm assimp freetype)
+# ---- nlohmann/json (JSON files)
+set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+set(JSON_Install OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(nlohmann_json GIT_REPOSITORY https://github.com/nlohmann/json.git GIT_TAG v3.12.0 GIT_SHALLOW TRUE)
+
+FetchContent_MakeAvailable(glfw glm assimp freetype nlohmann_json)
 
 # Visual Studio: put the downloaded libraries' projects in one "dependencies" folder so the solution shows the engine first
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)

@@ -12,10 +12,13 @@ function(shengine_game_assets target)
 			continue()
 		endif()
 
-		add_custom_command(TARGET ${target} POST_BUILD
+		# a target of its own, so it runs on every build, even when only an asset changed and nothing needs recompiling
+		string(MAKE_C_IDENTIFIER "${target}_copy_${folder}" copy_target)
+		add_custom_target(${copy_target}
 			COMMAND ${CMAKE_COMMAND} -E copy_directory "${source}" "$<TARGET_FILE_DIR:${target}>/${folder}"
 			COMMENT "Copying ${folder}/ next to ${target}")
-		install(DIRECTORY "${source}" DESTINATION .)
+		set_target_properties(${copy_target} PROPERTIES FOLDER assets)
+		add_dependencies(${target} ${copy_target})
 	endforeach()
 
 	# the Visual Studio debugger starts the game in the folder the assets were copied to

@@ -35,7 +35,7 @@ add_library(shengine::shengine ALIAS shengine)
 
 target_include_directories(shengine PUBLIC shengine/include shengine/external/stb)
 target_compile_features(shengine PUBLIC cxx_std_20)
-target_link_libraries(shengine PUBLIC glad glm::glm glfw assimp::assimp freetype)
+target_link_libraries(shengine PUBLIC glad glm::glm glfw assimp::assimp freetype nlohmann_json::nlohmann_json)
 
 # Visual Studio: list the engine's headers and shaders in the project, in folders that match the repository
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/shengine" FILES ${SHENGINE_SOURCES} ${SHENGINE_HEADERS} ${SHENGINE_SHADERS})
