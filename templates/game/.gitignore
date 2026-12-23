@@ -1,0 +1,5 @@
+engine/
+build/
+out/
+.vs/
+CMakeUserPresets.json

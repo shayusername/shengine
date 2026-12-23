@@ -1,9 +1,11 @@
 cmake_minimum_required(VERSION 3.21)
 project(game VERSION 1.0.0 LANGUAGES CXX)
 
-# Get the engine. Inside the engine's own repository it is already there; anywhere else it is downloaded.
-# To build against a copy of the engine you are editing, configure with -DFETCHCONTENT_SOURCE_DIR_SHENGINE=<path to that copy>
+# Get the engine
 if(NOT TARGET shengine::shengine)
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/engine/CMakeLists.txt")
+		set(FETCHCONTENT_SOURCE_DIR_SHENGINE "${CMAKE_CURRENT_SOURCE_DIR}/engine")
+	endif()
 	include(FetchContent)
 	FetchContent_Declare(shengine GIT_REPOSITORY https://github.com/shayusername/shengine.git GIT_TAG master GIT_SHALLOW TRUE)
 	FetchContent_MakeAvailable(shengine)
@@ -16,8 +18,8 @@ target_link_libraries(game PRIVATE shengine::shengine)
 # Visual Studio: press F5 to run the game instead of the first project in the list
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT game)
 
-# folders of game files, copied next to the exe and included when packaging (uncomment the ones your game has)
-# shengine_game_assets(game fonts models textures)
+# creates assets
+shengine_game_assets(game)
 
 # ---- packaging: "cmake --install build --config Release --prefix dist" makes a folder you can ship,
 # and "cpack --config build/CPackConfig.cmake -C Release" makes a zip of it

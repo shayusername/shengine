@@ -1,6 +1,3 @@
-# Turns the GLSL files into a generated .cpp so a game needs no shaders folder next to its exe.
-# Run by the build as:  cmake -DSHADER_DIR=<folder> -DOUT_FILE=<file.cpp> -P EmbedShaders.cmake
-
 if(NOT SHADER_DIR OR NOT OUT_FILE)
 	message(FATAL_ERROR "EmbedShaders.cmake needs -DSHADER_DIR=... and -DOUT_FILE=...")
 endif()

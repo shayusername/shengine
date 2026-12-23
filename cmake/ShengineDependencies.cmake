@@ -1,5 +1,3 @@
-# Downloads and builds the libraries the engine needs, pinned to the versions the engine was written against.
-# Nothing here needs installing by hand: CMake fetches the sources the first time it configures.
 include(FetchContent)
 
 # libraries are built as static libraries so a game is a single exe with nothing to copy next to it
