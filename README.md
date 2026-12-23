@@ -9,7 +9,7 @@ A C++20 game engine built on OpenGL 3.3.
 
 shengine is a small game engine written in C++20 on top of OpenGL 3.3. It is a static library that a game links against. A game includes one header, `<shengine/shengine.h>`, and everything lives in the `sh` namespace.
 
-It handles the window, input, camera, lighting, models, text, physics and particles, so a game only has to describe what is in its world and what happens each frame, without touching OpenGL directly. The engine builds with CMake, which downloads and builds every dependency the first time it configures, so there is nothing to install by hand and a finished game is a single self-contained executable.
+It handles the window, input, camera, lighting, models, text, physics, particles and JSON loading, so a game only has to describe what is in its world and what happens each frame, without touching OpenGL directly. The engine builds with CMake, which downloads and builds every dependency the first time it configures, so there is nothing to install by hand and a finished game is a single self-contained executable.
 
 A complete game, with a lit scene, a camera and a cube falling onto the ground, is short enough to read in one go:
 
@@ -100,10 +100,13 @@ int main()
 - `sh::Particle`, a particle emitter that is drawn in a single instanced draw call. Set a position, a direction, a radius, a particle size, a colour range and a density, with optional gravity, lifetime and spread.
 - Particles can be flat quads or billboards that face the camera.
 
+**Data**
+- JSON files loaded in one call with `sh::loadJson` (nlohmann/json), with arrays readable straight into `glm` vectors.
+
 **Build and tooling**
 - CMake build with presets for Windows (Visual Studio 2022) and Linux.
 - Dependencies are fetched at pinned versions and built as static libraries, so a game has no DLLs to ship.
-- A starter game in `templates/game`, a helper that copies a game's asset folders next to its executable, and install and zip packaging.
+- A starter game in `templates/game`, an `assets` folder that is created for each game and copied next to its executable, and install and zip packaging.
 
 
 
@@ -146,7 +149,7 @@ window.endFrame()                        show the frame
 
 Tested on Windows with Visual Studio 2022 and on Linux with GCC 13. macOS has not been tested.
 
-The first configure downloads GLFW, GLM, Assimp and FreeType, so it needs an internet connection. No libraries need installing by hand.
+The first configure downloads GLFW, GLM, Assimp, FreeType and nlohmann/json, so it needs an internet connection. No libraries need installing by hand.
 
 
 
@@ -195,98 +198,98 @@ The first configure downloads GLFW, GLM, Assimp and FreeType, so it needs an int
 
 ### Create your own game
 
-A game is a folder with a `CMakeLists.txt`, a `src` folder and, if it needs them, folders of assets:
+You need a copy of this repository (step 1 above).
+
+1. Copy the `templates/game` folder to wherever you keep your projects, and rename it to your game's name.
+
+2. Open a terminal in your new folder and link the engine into it. Change the path to wherever your copy of shengine is.
+
+   Windows:
+   ```
+   cmd /c mklink /J engine C:\path\to\shengine
+   ```
+   Linux and macOS:
+   ```
+   ln -s /path/to/shengine engine
+   ```
+
+3. In Visual Studio, choose **File > Open > Folder** and pick your game folder.
+
+4. Select **Windows, Visual Studio 2022** in the configuration dropdown, and **game.exe** as the startup item.
+
+5. Press F5.
+
+That's the whole setup. The first build takes a few minutes.
+
+On Linux and macOS, replace steps 3 to 5 with:
+```
+cmake --preset default
+cmake --build --preset debug
+cd build/Debug && ./game
+```
+
+Your game folder looks like this:
 
 ```
 my-game/
     CMakeLists.txt
     CMakePresets.json
-    src/
-        main.cpp
-    fonts/              (optional, any asset folders you need)
-    models/
+    src/                your code
+    assets/             created for you
+        fonts/
+        textures/
+        models/
+        data/
+    engine/             link to shengine
 ```
 
-1. Create a folder for the game, and a `src` folder inside it.
+### Working on a game
 
-2. Copy `templates/game/CMakeLists.txt` and `templates/game/CMakePresets.json` from the engine into the game folder.
+**Adding a class.** In Solution Explorer, right-click a folder and choose **Add > New File**. Start headers with `#pragma once`, then press F5.
 
-3. Copy `templates/game/src/main.cpp` from the engine into the game's `src` folder.
+| Class belongs to | Header goes in | `.cpp` goes in |
+|---|---|---|
+| Your game | `src` | `src` |
+| The engine | `engine/shengine/include/shengine` | `engine/shengine/src` |
 
-4. Configure the game from inside its folder. The engine is downloaded from GitHub automatically. On Windows:
-   ```
-   cmake --preset windows
-   ```
-   On Linux and macOS:
-   ```
-   cmake --preset default
-   ```
+For an engine class, also add `#include "yourclass.h"` to `shengine.h`.
 
-5. Build it. On Windows:
-   ```
-   cmake --build --preset windows-debug
-   ```
-   On Linux and macOS:
-   ```
-   cmake --build --preset debug
-   ```
-
-6. Run it. On Windows, open `build\game.sln` in Visual Studio and press F5. `game` is already the startup project. The executable is `build\Debug\game.exe`. On Linux and macOS it is `build/Debug/game`.
-
-**Adding code.** Put every `.cpp` file in `src`. After adding a new file, run the configure command again so it appears in the project.
-
-**Adding assets.** Put fonts, models, textures and similar files in folders next to `CMakeLists.txt`, then list the folders in `CMakeLists.txt` by uncommenting the `shengine_game_assets` line:
-```cmake
-shengine_game_assets(game fonts models)
+**Adding assets.** Drop files into the folders in `assets`. They are copied next to the executable on every build and included when you package the game. Load them with paths like these:
+```cpp
+auto font = std::make_shared<sh::Font>("assets/fonts/font.ttf", 48);
+sh::Json level = sh::loadJson("assets/data/level.json");
 ```
-The folders are copied next to the executable on every build, so the game can load them with relative paths such as `"fonts/font.ttf"`, and they are included when the game is packaged.
 
-**Naming the executable.** Add this line to the game's `CMakeLists.txt`, after `add_executable`:
+**Saving your work.** The engine and your game are separate repositories. Commit engine changes from your shengine folder and game changes from your game folder. Don't run `git clean -x` in a game folder, as it can reach through the `engine` link.
+
+**Naming the executable.** Add this to the game's `CMakeLists.txt`, after `add_executable`:
 ```cmake
 set_target_properties(game PROPERTIES OUTPUT_NAME "my-game")
 ```
 
-**Working on the engine and a game together.** Make a file called `CMakeUserPresets.json` next to the game's `CMakeLists.txt` that points at your own copy of the engine, then configure with `cmake --preset dev`. Use forward slashes in the path. On Linux and macOS, replace `windows` with `default`.
-```json
-{
-	"version": 3,
-	"configurePresets": [
-		{
-			"name": "dev",
-			"inherits": "windows",
-			"cacheVariables": { "FETCHCONTENT_SOURCE_DIR_SHENGINE": "C:/path/to/shengine" }
-		}
-	],
-	"buildPresets": [
-		{ "name": "dev-debug", "configurePreset": "dev", "configuration": "Debug" },
-		{ "name": "dev-release", "configurePreset": "dev", "configuration": "Release" }
-	]
-}
-```
-Build with `cmake --build --preset dev-debug` or `dev-release`. Changes to the engine's files are picked up on the next build.
+**Without a local engine.** Skip step 2 and the engine is downloaded from GitHub automatically.
 
 ### Package your game
 
-1. Build the game in Release mode. On Windows:
+In a terminal in your game folder (on Windows, **View > Terminal** in Visual Studio):
+
+1. Build in Release mode. On Windows:
    ```
+   cmake --preset windows
    cmake --build --preset windows-release
    ```
    On Linux and macOS:
    ```
+   cmake --preset default
    cmake --build --preset release
    ```
 
-2. Install it into a folder called `dist`:
+2. Put the game into a folder called `dist`:
    ```
    cmake --install build --config Release --prefix dist
    ```
 
-3. Check the contents of `dist`. It holds the executable and your asset folders, and nothing else.
-
-4. Zip the `dist` folder and share it. The game needs no DLLs, no shaders folder and no redistributable. To have CMake make the zip instead, run this from inside the `build` folder:
-   ```
-   cpack -C Release
-   ```
+3. Zip `dist` and share it. It holds the executable and `assets`, and needs no DLLs or redistributable.
 
 
 
@@ -321,7 +324,7 @@ shengine/
     src/                engine source
     shaders/            GLSL shaders, compiled into the library at build time
     external/           glad and stb
-templates/game/         starter game
+templates/game/         starter game, copy it to begin a new one
 screenshots/
 ```
 
@@ -329,4 +332,4 @@ screenshots/
 
 ## Built with
 
-[GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading)
+[GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading) · [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (JSON)
