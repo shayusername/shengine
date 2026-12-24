@@ -33,4 +33,5 @@
 #include "particle.h"
 #include "instance_batch.h"
 #include "render_state.h"
+#include "outline.h"
 #include "json.h"

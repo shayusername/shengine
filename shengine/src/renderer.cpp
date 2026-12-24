@@ -4,6 +4,21 @@ namespace
 {
 	constexpr float kLampSize = 0.2f;
 
+	// the eight directions an outline is shifted in, each one unit long
+	constexpr float kDiagonal = 0.70710678f;
+	const glm::vec2 kOutlineDirections[] = {
+		{ 1.f, 0.f }, { -1.f, 0.f }, { 0.f, 1.f }, { 0.f, -1.f },
+		{ kDiagonal, kDiagonal }, { -kDiagonal, kDiagonal }, { kDiagonal, -kDiagonal }, { -kDiagonal, -kDiagonal }
+	};
+
+	// where an object is drawn, shared so an outline always lines up with its object
+	glm::mat4 drawMatrix(const sh::GameObject& object)
+	{
+		sh::Transform drawn = object.transform;
+		drawn.position = object.renderPosition();
+		return drawn.matrix();
+	}
+
 	// the lamp shows the light's hue at full brightness
 	glm::vec3 lampColour(const glm::vec3& diffuse)
 	{
@@ -52,6 +67,7 @@ namespace sh
 {
 	Renderer::Renderer(const std::string& shaderFolder) 
 		: m_shader(Shader::fromName("shader", shaderFolder, lightLimits())), m_lampShader(Shader::fromName("lamp", shaderFolder))
+		, m_outlineShader(Shader::fromName("outline", shaderFolder))
 		, m_cubeMesh(primitives::cube()), m_whiteTexture(Texture::solid(255, 255, 255)), m_text(shaderFolder)
 	{
 		m_shader.use();
@@ -67,16 +83,22 @@ namespace sh
 		m_loc.shininess = m_shader.location("material.shininess");
 		m_loc.lampModel = m_lampShader.location("model");
 		m_loc.lampColour = m_lampShader.location("lightColour");
+		m_loc.outlineModel = m_outlineShader.location("model");
+		m_loc.outlineOffset = m_outlineShader.location("offset");
+		m_loc.outlineColour = m_outlineShader.location("outlineColour");
 	}
 
 	void Renderer::clear(const glm::vec4& c)
 	{
+		// glClear obeys the write masks, so open all of them for the clear
 		DepthState state = m_state.depth();
 		state.write = true;
-		auto scope = DepthScope(m_state, state);
+		auto depth = scopedDepth(state);
+		auto stencil = scopedStencil(StencilState::disabled());
+		auto colour = scopedColourWrite(true);
 
 		glClearColor(c.r, c.g, c.b, c.a);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 	}
 
 	void Renderer::setClipPlanes(float nearPlane, float farPlane)
@@ -102,6 +124,10 @@ namespace sh
 		m_lampShader.use();
 		m_lampShader.setMat4("view", m_view);
 		m_lampShader.setMat4("proj", m_proj);
+
+		m_outlineShader.use();
+		m_outlineShader.setMat4("view", m_view);
+		m_outlineShader.setMat4("proj", m_proj);
 	}
 
 	void Renderer::begin(const Camera& cam, float aspectRatio)
@@ -197,9 +223,7 @@ namespace sh
 	void Renderer::draw(const GameObject& object)
 	{
 		if (!object.visible) return;
-		Transform drawn = object.transform;
-		drawn.position = object.renderPosition();
-		drawMesh(object.mesh(), object.material, drawn.matrix());
+		drawMesh(object.mesh(), object.material, drawMatrix(object));
 	}
 
 	void Renderer::draw(const Mesh& mesh, const Transform& transform)
@@ -239,6 +263,74 @@ namespace sh
 		auto depth = scopedDepth(DepthState::overlay());
 
 		m_text.drawUI(text, m_screenSize);
+	}
+
+	void Renderer::drawOutline(const GameObject& object, const Outline& outline)
+	{
+		const GameObject* single = &object;
+		drawOutline(std::span<const GameObject* const>(&single, 1), outline);
+	}
+
+	void Renderer::drawOutline(std::span<const GameObject* const> objects, const Outline& outline)
+	{
+		m_outlineItems.clear();
+		for (const GameObject* object : objects)
+			if (object && object->visible) m_outlineItems.push_back({ &object->mesh(), drawMatrix(*object) });
+		drawOutlineItems(outline);
+	}
+
+	void Renderer::drawOutline(const Mesh& mesh, const Transform& transform, const Outline& outline)
+	{
+		m_outlineItems.clear();
+		m_outlineItems.push_back({ &mesh, transform.matrix() });
+		drawOutlineItems(outline);
+	}
+
+	void Renderer::drawOutline(const Model& model, const Transform& transform, const Outline& outline)
+	{
+		const glm::mat4 matrix = transform.matrix();
+		m_outlineItems.clear();
+		for (const Mesh& mesh : model.meshes()) m_outlineItems.push_back({ &mesh, matrix });
+		drawOutlineItems(outline);
+	}
+
+	void Renderer::drawOutlineItems(const Outline& outline)
+	{
+		if (m_outlineItems.empty() || outline.width <= 0.f) return;
+		if (m_screenSize.x <= 0.f || m_screenSize.y <= 0.f) return; // minimised window
+
+		// neither pass writes depth, so outlining leaves the depth buffer as it found it
+		auto depth = scopedDepth(outline.onTop ? DepthState::overlay() : DepthState{ true, false, DepthFunc::LessEqual });
+		m_outlineShader.use();
+
+		// pass 1: mark the pixels the shape covers, without drawing any colour
+		{
+			auto stencil = scopedStencil(StencilState::write(kOutlineStencilBit, kOutlineStencilBit));
+			auto colour = scopedColourWrite(false);
+			glClear(GL_STENCIL_BUFFER_BIT); // the write mask limits this to the outline bit
+
+			m_outlineShader.setVec2(m_loc.outlineOffset, glm::vec2(0.f));
+			for (const OutlineItem& item : m_outlineItems)
+			{
+				m_outlineShader.setMat4(m_loc.outlineModel, item.model);
+				item.mesh->draw();
+			}
+		}
+
+		// pass 2: draw shifted copies of the shape, keeping only what falls outside the mark
+		auto stencil = scopedStencil(StencilState::notEqual(kOutlineStencilBit, kOutlineStencilBit));
+		m_outlineShader.setVec3(m_loc.outlineColour, outline.colour);
+
+		const glm::vec2 pixels = 2.f * outline.width / m_screenSize; // the screen is 2 units wide and 2 tall
+		for (const glm::vec2& direction : kOutlineDirections)
+		{
+			m_outlineShader.setVec2(m_loc.outlineOffset, direction * pixels);
+			for (const OutlineItem& item : m_outlineItems)
+			{
+				m_outlineShader.setMat4(m_loc.outlineModel, item.model);
+				item.mesh->draw();
+			}
+		}
 	}
 
 	void Renderer::drawLamp(const glm::vec3& position, const glm::vec3& diffuse)

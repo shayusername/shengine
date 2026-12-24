@@ -20,6 +20,9 @@ uniform mat4 proj;
 uniform mat3 normalMatrix;
 uniform bool instanced;
 
+// outline.vs must produce identical depths, or a depth tested outline mask comes out speckled
+invariant gl_Position;
+
 // the matrix that carries normals along with a model matrix
 mat3 normalMatrixOf(mat3 m)
 {

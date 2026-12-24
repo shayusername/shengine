@@ -13,6 +13,6 @@ function(shengine_game_assets target)
 
 	install(DIRECTORY "${assets}" DESTINATION .)
 
-	# the Visual Studio debugger starts the game in the folder the assets were copied to
-	set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${target}>")
+	# the Visual Studio debugger starts the game in the game's own folder, which is where assets/ is
+	set_target_properties(${target} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endfunction()

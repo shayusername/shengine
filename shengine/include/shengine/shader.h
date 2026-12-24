@@ -31,6 +31,7 @@ namespace sh
 		// the shader must be in use before setting uniforms
 		void setInt(int location, int value) const { glUniform1i(location, value); }
 		void setFloat(int location, float value) const { glUniform1f(location, value); }
+		void setVec2(int location, const glm::vec2& value) const { glUniform2fv(location, 1, glm::value_ptr(value)); }
 		void setVec3(int location, const glm::vec3& value) const { glUniform3fv(location, 1, glm::value_ptr(value)); }
 		void setVec4(int location, const glm::vec4& value) const { glUniform4fv(location, 1, glm::value_ptr(value)); }
 		void setMat3(int location, const glm::mat3& value) const { glUniformMatrix3fv(location, 1, GL_FALSE, glm::value_ptr(value)); }
@@ -39,6 +40,7 @@ namespace sh
 		// set same by name which looks the uniform up every time
 		void setInt(std::string_view name, int value) const { setInt(location(name), value); }
 		void setFloat(std::string_view name, float value) const { setFloat(location(name), value); }
+		void setVec2(std::string_view name, const glm::vec2& value) const { setVec2(location(name), value); }
 		void setVec3(std::string_view name, const glm::vec3& value) const { setVec3(location(name), value); }
 		void setVec4(std::string_view name, const glm::vec4& value) const { setVec4(location(name), value); }
 		void setMat3(std::string_view name, const glm::mat3& value) const { setMat3(location(name), value); }

@@ -1,5 +1,7 @@
 #pragma once
+#include <span>
 #include <string>
+#include <vector>
 #include <glm/glm.hpp>
 
 #include "camera.h"
@@ -15,6 +17,7 @@
 #include "text_renderer.h"
 #include "instance_batch.h"
 #include "render_state.h"
+#include "outline.h"
 
 namespace sh
 {
@@ -36,6 +39,13 @@ namespace sh
 		void draw(const InstanceBatch& batch);
 		void draw(const Text& text);
 		void draw(const UIText& text); // call this last
+
+		// borders, call these after every opaque draw and before any text
+		void drawOutline(const GameObject& object, const Outline& outline = {});
+		void drawOutline(std::span<const GameObject* const> objects, const Outline& outline = {}); // one border around the group
+		void drawOutline(const Mesh& mesh, const Transform& transform = Transform{}, const Outline& outline = {});
+		void drawOutline(const Model& model, const Transform& transform = Transform{}, const Outline& outline = {});
+
 		void setWireframe(bool enabled);
 		const glm::mat4& view() const { return m_view; }
 
@@ -45,6 +55,10 @@ namespace sh
 
 		// temporarily change depth state
 		[[nodiscard]] DepthScope scopedDepth(const DepthState& state) { return DepthScope(m_state, state); }
+
+		// temporarily change stencil state or turn colour writes off
+		[[nodiscard]] StencilScope scopedStencil(const StencilState& state) { return StencilScope(m_state, state); }
+		[[nodiscard]] ColourWriteScope scopedColourWrite(bool write) { return ColourWriteScope(m_state, write); }
 
 		// debug view
 		void setDepthView(bool on) { m_depthView = on; }
@@ -56,6 +70,14 @@ namespace sh
 		float farPlane() const { return m_far; }
 
 	private:
+		// one mesh to be outlined
+		struct OutlineItem
+		{
+			const Mesh* mesh;
+			glm::mat4 model;
+		};
+
+		void drawOutlineItems(const Outline& outline);
 		void setCamera(const Camera& cam, float aspectRatio);
 		void applyMaterial(const Material& material);
 		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
@@ -68,6 +90,8 @@ namespace sh
 		float m_far = 100.f;
 		Shader m_shader;
 		Shader m_lampShader;
+		Shader m_outlineShader;
+		std::vector<OutlineItem> m_outlineItems; // reused so outlining does not allocate every frame
 		std::shared_ptr<const Mesh> m_cubeMesh;
 		Texture m_whiteTexture;
 		TextRenderer m_text;
@@ -87,6 +111,9 @@ namespace sh
 			int shininess = -1;
 			int lampModel = -1;
 			int lampColour = -1;
+			int outlineModel = -1;
+			int outlineOffset = -1;
+			int outlineColour = -1;
 		} m_loc;
 
 		// the material values that the main shader holds

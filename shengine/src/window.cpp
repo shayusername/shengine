@@ -14,7 +14,9 @@ namespace sh
 #ifdef __APPLE__
 		glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
-		glfwWindowHint(GLFW_DEPTH_BITS, 32);
+		// 24 bits of depth and 8 of stencil, packed together in one buffer
+		glfwWindowHint(GLFW_DEPTH_BITS, 24);
+		glfwWindowHint(GLFW_STENCIL_BITS, 8);
 		m_window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
 		if (!m_window)
 		{
