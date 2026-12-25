@@ -37,12 +37,7 @@ namespace sh
 		model = glm::scale(model, glm::vec3(1.f / text.font->lineHeight()));
 		model = glm::translate(model, glm::vec3(-pivot, 0.f));
 
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
 		drawMesh(*text.font, mesh, proj * view * model, text.colour);
-
-		glDisable(GL_BLEND);
 	}
 
 	void TextRenderer::drawUI(const UIText& text, const glm::vec2& screenSize)
@@ -65,11 +60,6 @@ namespace sh
 		glm::mat4 model = glm::translate(glm::mat4(1.f), glm::vec3(origin, 0.f));
 		model = glm::scale(model, glm::vec3(text.scale, text.scale, 1.f));
 
-		glEnable(GL_BLEND);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
 		drawMesh(*text.font, mesh, proj * model, text.colour);
-
-		glDisable(GL_BLEND);
 	}
 }

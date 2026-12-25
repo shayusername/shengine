@@ -4,11 +4,20 @@
 
 namespace sh
 {
+	// what happens to texture coordinates outside 0 to 1
+	enum class TextureWrap
+	{
+		Repeat,	// tiles, for ground and walls
+		Clamp	// stops at the edge, for cut-outs and sprites
+	};
+
 	class Texture
 	{
 	public:
-		explicit Texture(const std::string& path, bool flipVertically = true);
+		explicit Texture(const std::string& path, bool flipVertically = true, TextureWrap wrap = TextureWrap::Repeat);
 		static Texture solid(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);
+		// 4 bytes per pixel, red green blue alpha, first row at the bottom
+		static Texture fromPixels(const unsigned char* rgba, int width, int height, TextureWrap wrap = TextureWrap::Clamp);
 		static Texture fromGrey(const unsigned char* data, int width, int height);
 
 		~Texture();
@@ -23,7 +32,7 @@ namespace sh
 
 	private:
 		Texture() = default;	// used by the factory functions
-		void upload(const unsigned char* data, int width, int height, int channels);
+		void upload(const unsigned char* data, int width, int height, int channels, TextureWrap wrap = TextureWrap::Repeat);
 
 		unsigned int m_id = 0;
 	};

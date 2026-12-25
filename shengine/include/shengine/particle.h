@@ -32,6 +32,12 @@ namespace sh
 		bool billboard = false ;
 		glm::vec3 areaScale{ 1.f };
 
+		// transparency
+		BlendMode blend = BlendMode::Opaque;
+		float opacity = 1.f;
+		bool fade = false; // fade out over each particle's life, needs Alpha or Additive
+		std::shared_ptr<Texture> texture; // shape of each particle, a plain square without one
+
 		// create particles from a range of colours
 		void init(const glm::vec3& position, const glm::vec3& direction, float radius, float particleSize, const glm::vec3& colourStart, const glm::vec3& colourEnd, int density);
 		// create particles with one colour

@@ -38,9 +38,13 @@ namespace sh
 		void draw(const SpotLight& light) { drawLamp(light.position, light.diffuse); }
 		void draw(const InstanceBatch& batch);
 		void draw(const Text& text);
+		void draw(const Text&&) = delete; // text is drawn later, so it can't be a temporary
 		void draw(const UIText& text); // call this last
 
-		// borders, call these after every opaque draw and before any text
+		// draws everything that was held back, call once a frame before window.endFrame()
+		void end();
+
+		// borders, call these after every opaque draw
 		void drawOutline(const GameObject& object, const Outline& outline = {});
 		void drawOutline(std::span<const GameObject* const> objects, const Outline& outline = {}); // one border around the group
 		void drawOutline(const Mesh& mesh, const Transform& transform = Transform{}, const Outline& outline = {});
@@ -58,6 +62,7 @@ namespace sh
 
 		// temporarily change stencil state or turn colour writes off
 		[[nodiscard]] StencilScope scopedStencil(const StencilState& state) { return StencilScope(m_state, state); }
+		[[nodiscard]] BlendScope scopedBlend(const BlendState& state) { return BlendScope(m_state, state); }
 		[[nodiscard]] ColourWriteScope scopedColourWrite(bool write) { return ColourWriteScope(m_state, write); }
 
 		// debug view
@@ -75,9 +80,36 @@ namespace sh
 		{
 			const Mesh* mesh;
 			glm::mat4 model;
+			const Texture* cutoutMap; // null unless the material has holes
+			float cutoff;
 		};
 
-		void drawOutlineItems(const Outline& outline);
+		// an outline that waits for end(), its items are a range of m_queuedItems
+		struct QueuedOutline
+		{
+			std::size_t first;
+			std::size_t count;
+			Outline outline;
+		};
+
+		// something see-through that waits for end(). One of mesh, batch or text is set
+		struct Transparent
+		{
+			float depth = 0.f; // z in view space, more negative is farther away
+			const Mesh* mesh = nullptr;
+			const InstanceBatch* batch = nullptr;
+			const Text* text = nullptr;
+			glm::mat4 model{ 1.f };
+			Material material;
+		};
+
+		void addOutlineItem(const Mesh& mesh, const Material& material, const glm::mat4& model);
+		void submitOutline(const Outline& outline);
+		void renderOutline(std::span<const OutlineItem> items, const Outline& outline);
+		float viewDepth(const glm::vec3& worldPosition) const;
+		void flushTransparent();
+		void renderMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
+		void renderBatch(const InstanceBatch& batch);
 		void setCamera(const Camera& cam, float aspectRatio);
 		void applyMaterial(const Material& material);
 		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
@@ -91,7 +123,12 @@ namespace sh
 		Shader m_shader;
 		Shader m_lampShader;
 		Shader m_outlineShader;
-		std::vector<OutlineItem> m_outlineItems; // reused so outlining does not allocate every frame
+		// these are reused so a frame does not allocate
+		std::vector<OutlineItem> m_outlineItems;
+		std::vector<OutlineItem> m_queuedItems;
+		std::vector<QueuedOutline> m_queuedOutlines;
+		std::vector<Transparent> m_transparent;
+		bool m_warnedNoEnd = false;
 		std::shared_ptr<const Mesh> m_cubeMesh;
 		Texture m_whiteTexture;
 		TextRenderer m_text;
@@ -109,11 +146,15 @@ namespace sh
 			int diffuse = -1;
 			int specular = -1;
 			int shininess = -1;
+			int opacity = -1;
+			int alphaCutoff = -1;
+			int twoSided = -1;
 			int lampModel = -1;
 			int lampColour = -1;
 			int outlineModel = -1;
 			int outlineOffset = -1;
 			int outlineColour = -1;
+			int outlineCutoff = -1;
 		} m_loc;
 
 		// the material values that the main shader holds
@@ -123,6 +164,9 @@ namespace sh
 			glm::vec3 diffuse{ 0.f };
 			glm::vec3 specular{ 0.f };
 			float shininess = 0.f;
+			float opacity = 0.f;
+			float alphaCutoff = 0.f;
+			bool twoSided = false;
 			bool valid = false;
 		} m_sentMaterial;
 	};

@@ -64,7 +64,14 @@ namespace sh
 
 	void Particle::draw(Renderer& renderer) const
 	{
+		m_batch.m_material.blend = blend;
+		m_batch.m_material.opacity = opacity;
+		m_batch.m_material.diffuseMap = texture;
+
 		fillBatch(renderer.view());
+
+		// adding light gives the same result in any order, mixing does not
+		if (blend == BlendMode::Alpha) m_batch.sortBackToFront(renderer.view());
 		renderer.draw(m_batch);
 	}
 
@@ -117,6 +124,7 @@ namespace sh
 			instance.model[3] = glm::vec4(item.position, 1.f);
 			instance.ambient = item.colour;
 			instance.diffuse = item.colour;
+			instance.opacity = fade ? std::clamp(1.f - item.age / std::max(lifetime, kMinLifetime), 0.f, 1.f) : 1.f;
 		}
 	}
 

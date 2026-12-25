@@ -37,6 +37,20 @@ namespace sh
 		m_stencil = state;
 	}
 
+	void RenderState::setBlend(const BlendState& state)
+	{
+		if (state.enabled != m_blend.enabled)
+		{
+			if (state.enabled) glEnable(GL_BLEND);
+			else glDisable(GL_BLEND);
+		}
+		if (state.srcColour != m_blend.srcColour || state.dstColour != m_blend.dstColour || state.srcAlpha != m_blend.srcAlpha || state.dstAlpha != m_blend.dstAlpha)
+			glBlendFuncSeparate(static_cast<GLenum>(state.srcColour), static_cast<GLenum>(state.dstColour), static_cast<GLenum>(state.srcAlpha), static_cast<GLenum>(state.dstAlpha));
+		if (state.equation != m_blend.equation) glBlendEquation(static_cast<GLenum>(state.equation));
+
+		m_blend = state;
+	}
+
 	void RenderState::setColourWrite(bool write)
 	{
 		if (write == m_colourWrite) return;
@@ -58,6 +72,11 @@ namespace sh
 		glStencilMask(m_stencil.writeMask);
 		glStencilFunc(static_cast<GLenum>(m_stencil.func), m_stencil.ref, m_stencil.readMask);
 		glStencilOp(static_cast<GLenum>(m_stencil.stencilFail), static_cast<GLenum>(m_stencil.depthFail), static_cast<GLenum>(m_stencil.pass));
+
+		if (m_blend.enabled) glEnable(GL_BLEND);
+		else glDisable(GL_BLEND);
+		glBlendFuncSeparate(static_cast<GLenum>(m_blend.srcColour), static_cast<GLenum>(m_blend.dstColour), static_cast<GLenum>(m_blend.srcAlpha), static_cast<GLenum>(m_blend.dstAlpha));
+		glBlendEquation(static_cast<GLenum>(m_blend.equation));
 
 		const GLboolean colour = m_colourWrite ? GL_TRUE : GL_FALSE;
 		glColorMask(colour, colour, colour, colour);

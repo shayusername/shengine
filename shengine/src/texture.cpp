@@ -31,7 +31,7 @@ namespace
 
 namespace sh
 {
-	Texture::Texture(const std::string& path, bool flipVertically)
+	Texture::Texture(const std::string& path, bool flipVertically, TextureWrap wrap)
 	{
 		stbi_set_flip_vertically_on_load(flipVertically);
 
@@ -42,7 +42,7 @@ namespace sh
 		if (!data)
 			throw std::runtime_error("failed to load texture '" + path + "': " + stbi_failure_reason());
 
-		upload(data.get(), width, height, channels);
+		upload(data.get(), width, height, channels, wrap);
 	}
 
 	Texture Texture::solid(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
@@ -50,6 +50,13 @@ namespace sh
 		Texture t;
 		const unsigned char pixel[4] = { r, g, b, a };
 		t.upload(pixel, 1, 1, 4);
+		return t;
+	}
+
+	Texture Texture::fromPixels(const unsigned char* rgba, int width, int height, TextureWrap wrap)
+	{
+		Texture t;
+		t.upload(rgba, width, height, 4, wrap);
 		return t;
 	}
 
@@ -70,7 +77,7 @@ namespace sh
 		return t;
 	}
 
-	void Texture::upload(const unsigned char* data, int width, int height, int channels)
+	void Texture::upload(const unsigned char* data, int width, int height, int channels, TextureWrap wrap)
 	{
 		GLenum format;
 		switch (channels)
@@ -98,8 +105,9 @@ namespace sh
 			glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
 		}
 
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		const GLint wrapMode = wrap == TextureWrap::Clamp ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapMode);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapMode);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 

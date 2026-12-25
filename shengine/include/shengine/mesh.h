@@ -33,6 +33,9 @@ namespace sh
 
 		void draw() const;
 
+		// middle of the box around the vertices, used to sort transparent meshes
+		const glm::vec3& centre() const { return m_centre; }
+
 		const std::vector<Vertex>& vertices() const { return m_vertices; }
 		const std::vector<unsigned int>& indices() const { return m_indices; }
 
@@ -51,5 +54,6 @@ namespace sh
 		unsigned int m_vao = 0;
 		unsigned int m_vbo = 0;
 		unsigned int m_ebo = 0;
+		glm::vec3 m_centre{ 0.f };
 	};
 }

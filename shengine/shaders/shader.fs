@@ -4,6 +4,7 @@ in vec3 Normal;
 in vec2 TexCoord;
 in vec3 InstanceAmbient;
 in vec3 InstanceDiffuse;
+in float InstanceOpacity;
 
 out vec4 FragColour;
 
@@ -17,6 +18,9 @@ struct Material
 	vec3 diffuse;
 	vec3 specular;
 	float shininess;
+	float opacity;
+	float alphaCutoff; // 0 keeps every fragment
+	bool twoSided; // light the back of a face as if it were the front
 	sampler2D diffuseMap;
 	sampler2D specularMap;
 };
@@ -130,6 +134,12 @@ vec3 calcSpotLight(SpotLight light, vec3 norm, vec3 viewDir, vec3 diffuseTex, ve
 
 void main()
 {
+	vec4 diffuseSample = texture(material.diffuseMap, TexCoord);
+	float alpha = diffuseSample.a * material.opacity * (instanced ? InstanceOpacity : 1.0);
+
+	// a discarded fragment writes no colour, depth or stencil
+	if (alpha < material.alphaCutoff) discard;
+
 	if (uShowDepth)
 	{
 		float d = lineariseDepth(gl_FragCoord.z) / uFar;
@@ -139,10 +149,10 @@ void main()
 	matAmbient = instanced ? InstanceAmbient : material.ambient;
 	matDiffuse = instanced ? InstanceDiffuse : material.diffuse;
 
-	vec4 diffuseSample = texture(material.diffuseMap, TexCoord);
 	vec3 specularSample = texture(material.specularMap, TexCoord).rgb;
 
 	vec3 norm = normalize(Normal);
+	if (material.twoSided && !gl_FrontFacing) norm = -norm;
 	vec3 viewDir = normalize(viewPos - FragPos);
 
 	vec3 result = vec3(0.0);
@@ -156,5 +166,5 @@ void main()
 	for (int i = 0; i < min(numSpotLights, MAX_SPOT_LIGHTS); i++)
 		result += calcSpotLight(spotLights[i], norm, viewDir, diffuseSample.rgb, specularSample);
 
-	FragColour = vec4(result, diffuseSample.a);
+	FragColour = vec4(result, alpha);
 }

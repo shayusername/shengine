@@ -97,6 +97,59 @@ namespace sh
 		bool operator==(const StencilState&) const = default;
 	};
 
+	// what the new (source) and existing (destination) colours are multiplied by
+	enum class BlendFactor : GLenum
+	{
+		Zero = GL_ZERO,
+		One = GL_ONE,
+		SrcColour = GL_SRC_COLOR,
+		OneMinusSrcColour = GL_ONE_MINUS_SRC_COLOR,
+		DstColour = GL_DST_COLOR,
+		OneMinusDstColour = GL_ONE_MINUS_DST_COLOR,
+		SrcAlpha = GL_SRC_ALPHA,
+		OneMinusSrcAlpha = GL_ONE_MINUS_SRC_ALPHA,
+		DstAlpha = GL_DST_ALPHA,
+		OneMinusDstAlpha = GL_ONE_MINUS_DST_ALPHA
+	};
+
+	// how the two multiplied colours are combined
+	enum class BlendEquation : GLenum
+	{
+		Add = GL_FUNC_ADD,
+		Subtract = GL_FUNC_SUBTRACT,
+		ReverseSubtract = GL_FUNC_REVERSE_SUBTRACT,
+		Min = GL_MIN,
+		Max = GL_MAX
+	};
+
+	// the blend settings as plain data, the defaults are openGL's own
+	struct BlendState
+	{
+		bool enabled = false;
+		BlendFactor srcColour = BlendFactor::One;
+		BlendFactor dstColour = BlendFactor::Zero;
+		BlendFactor srcAlpha = BlendFactor::One;
+		BlendFactor dstAlpha = BlendFactor::Zero;
+		BlendEquation equation = BlendEquation::Add;
+
+		// presets for common jobs
+		static BlendState disabled() { return {}; }
+
+		// mix by the source's alpha: glass, smoke, text
+		static BlendState alpha()
+		{
+			return { true, BlendFactor::SrcAlpha, BlendFactor::OneMinusSrcAlpha, BlendFactor::One, BlendFactor::OneMinusSrcAlpha };
+		}
+
+		// add light on top: fire, sparks, glows
+		static BlendState additive()
+		{
+			return { true, BlendFactor::SrcAlpha, BlendFactor::One, BlendFactor::Zero, BlendFactor::One };
+		}
+
+		bool operator==(const BlendState&) const = default;
+	};
+
 	class RenderState
 	{
 	public:
@@ -108,6 +161,9 @@ namespace sh
 		void setStencil(const StencilState& state);
 		const StencilState& stencil() const { return m_stencil; }
 
+		void setBlend(const BlendState& state);
+		const BlendState& blend() const { return m_blend; }
+
 		// whether draws and clears change the colour buffer
 		void setColourWrite(bool write);
 		bool colourWrite() const { return m_colourWrite; }
@@ -118,6 +174,7 @@ namespace sh
 	private:
 		DepthState m_depth;
 		StencilState m_stencil;
+		BlendState m_blend;
 		bool m_colourWrite = true;
 	};
 
@@ -155,6 +212,24 @@ namespace sh
 	private:
 		RenderState& m_state;
 		StencilState m_previous;
+	};
+
+	// the same again, for blending
+	class [[nodiscard]] BlendScope
+	{
+	public:
+		BlendScope(RenderState& state, const BlendState& temporary) : m_state(state), m_previous(state.blend())
+		{
+			m_state.setBlend(temporary);
+		}
+		~BlendScope() { m_state.setBlend(m_previous); }
+
+		BlendScope(const BlendScope&) = delete;
+		BlendScope& operator=(const BlendScope&) = delete;
+
+	private:
+		RenderState& m_state;
+		BlendState m_previous;
 	};
 
 	// the same again, for colour writes

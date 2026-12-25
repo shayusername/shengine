@@ -1,5 +1,8 @@
 #include "shengine/model.h"
 
+#include <cstring>
+#include <assimp/GltfMaterial.h>
+
 namespace
 {
 	namespace fs = std::filesystem;
@@ -95,13 +98,35 @@ namespace
 
 			aiColor3D colour;
 
-			// with a diffuse texture the texture supplies the colour, so the tints stay at 1
-			if (!result.diffuseMap && material->Get(AI_MATKEY_COLOR_DIFFUSE, colour) == aiReturn_SUCCESS) result.ambient = result.diffuse = glm::vec3(colour.r, colour.g, colour.b);
+			// with a diffuse texture the texture supplies the colour, so the tints are white
+			if (result.diffuseMap) result.ambient = result.diffuse = glm::vec3(1.f);
+			else if (material->Get(AI_MATKEY_COLOR_DIFFUSE, colour) == aiReturn_SUCCESS) result.ambient = result.diffuse = glm::vec3(colour.r, colour.g, colour.b);
 			if (result.specularMap) result.specular = glm::vec3(1.f);
 			else if (material->Get(AI_MATKEY_COLOR_SPECULAR, colour) == aiReturn_SUCCESS) result.specular = glm::vec3(colour.r, colour.g, colour.b);
 
 			float shininess = 0.f;
 			if (material->Get(AI_MATKEY_SHININESS, shininess) == aiReturn_SUCCESS && shininess > 0.f) result.shininess = glm::clamp(shininess, 1.f, 256.f);	// .mtl files can ask for 1000
+
+			// .mtl "d" and FBX transparency. A value of 0 is usually an export mistake, so it is ignored
+			float opacity = 1.f;
+			if (material->Get(AI_MATKEY_OPACITY, opacity) == aiReturn_SUCCESS && opacity > 0.f && opacity < 1.f)
+			{
+				result.opacity = opacity;
+				result.blend = sh::BlendMode::Alpha;
+			}
+
+			// glTF says exactly what it wants
+			aiString mode;
+			if (material->Get(AI_MATKEY_GLTF_ALPHAMODE, mode) == aiReturn_SUCCESS)
+			{
+				if (std::strcmp(mode.C_Str(), "MASK") == 0)
+				{
+					result.blend = sh::BlendMode::Cutout;
+					material->Get(AI_MATKEY_GLTF_ALPHACUTOFF, result.alphaCutoff);
+				}
+				else if (std::strcmp(mode.C_Str(), "BLEND") == 0) result.blend = sh::BlendMode::Alpha;
+				else result.blend = sh::BlendMode::Opaque;
+			}
 
 			return result;
 		}

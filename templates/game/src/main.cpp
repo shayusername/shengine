@@ -35,6 +35,7 @@ int main()
 		renderer.begin(camera, window.aspectRatio(), lights);
 		renderer.draw(ground);
 		renderer.draw(cube);
+		renderer.end();
 
 		window.endFrame();
 	}

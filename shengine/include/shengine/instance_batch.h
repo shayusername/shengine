@@ -17,10 +17,11 @@ namespace sh
 			glm::mat4 model{ 1.f };
 			glm::vec3 ambient{ 1.f };
 			glm::vec3 diffuse{ 1.f };
+			float opacity = 1.f; // only seen when the batch's material is transparent
 		};
 
-		// the GPU reads vertex arrays as raw bytes, so the layout must be exactly 22 tightly packed floats
-		static_assert(sizeof(Instance) == 22 * sizeof(float), "Instance must have no padding");
+		// the GPU reads vertex arrays as raw bytes, so the layout must be exactly 23 tightly packed floats
+		static_assert(sizeof(Instance) == 23 * sizeof(float), "Instance must have no padding");
 
 		explicit InstanceBatch(std::shared_ptr<const Mesh> mesh = nullptr, Material material = {});
 		~InstanceBatch();
@@ -44,6 +45,13 @@ namespace sh
 		void set(std::size_t index, const Transform& transform, const glm::vec3& ambient, const glm::vec3 diffuse);
 		void setTransform(std::size_t index, const Transform& transform);
 		void setColour(std::size_t index, const glm::vec3& ambient, const glm::vec3& diffuse);
+		void setOpacity(std::size_t index, float opacity);
+
+		// reorders the copies farthest first, so indices returned by add() no longer match
+		void sortBackToFront(const glm::mat4& view);
+
+		// the average position of the copies
+		glm::vec3 centre() const;
 
 		std::size_t size() const { return m_instances.size(); }
 		bool empty() const{ return m_instances.empty(); }

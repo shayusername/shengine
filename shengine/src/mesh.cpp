@@ -23,6 +23,17 @@ namespace sh
 	Mesh::Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, Material mat) : m_material(std::move(mat)), m_vertices(std::move(vertices)), m_indices(std::move(indices))
 	{
 		validate(m_vertices, m_indices); // before any GL objects exist, so a throw leaks nothing
+
+		if (!m_vertices.empty())
+		{
+			glm::vec3 low = m_vertices.front().position, high = low;
+			for (const Vertex& v : m_vertices)
+			{
+				low = glm::min(low, v.position);
+				high = glm::max(high, v.position);
+			}
+			m_centre = (low + high) * 0.5f;
+		}
 		setup();
 	}
 
@@ -55,7 +66,7 @@ namespace sh
 	Mesh::~Mesh() { release(); }
 
 	Mesh::Mesh(Mesh&& other) noexcept : m_material(std::move(other.m_material)), m_vertices(std::move(other.m_vertices)), m_indices(std::move(other.m_indices)),
-		m_vao(std::exchange(other.m_vao, 0)), m_vbo(std::exchange(other.m_vbo, 0)), m_ebo(std::exchange(other.m_ebo, 0)) {}
+		m_vao(std::exchange(other.m_vao, 0)), m_vbo(std::exchange(other.m_vbo, 0)), m_ebo(std::exchange(other.m_ebo, 0)), m_centre(other.m_centre) {}
 
 	Mesh& Mesh::operator=(Mesh&& other) noexcept
 	{
@@ -68,6 +79,7 @@ namespace sh
 			m_vao = std::exchange(other.m_vao, 0);
 			m_vbo = std::exchange(other.m_vbo, 0);
 			m_ebo = std::exchange(other.m_ebo, 0);
+			m_centre = other.m_centre;
 		}
 		return *this;
 	}

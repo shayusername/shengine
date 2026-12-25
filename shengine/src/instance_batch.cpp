@@ -1,11 +1,14 @@
 #include "shengine/instance_batch.h"
 
+#include <algorithm>
+
 namespace
 {
 	// attribute locations used by vertex shader
 	constexpr GLuint kModelLocation = 3;
 	constexpr GLuint kAmbientLocation = 7;
 	constexpr GLuint kDiffuseLocation = 8;
+	constexpr GLuint kOpacityLocation = 9;
 }
 
 namespace sh
@@ -76,7 +79,11 @@ namespace sh
 	{
 		if (index >= m_instances.size()) return;
 
-		m_instances[index] = Instance{ transform.matrix(), ambient, diffuse };
+		// the opacity is kept
+		Instance& instance = m_instances[index];
+		instance.model = transform.matrix();
+		instance.ambient = ambient;
+		instance.diffuse = diffuse;
 		m_dirty = true;
 	}
 
@@ -95,6 +102,29 @@ namespace sh
 		m_instances[index].ambient = ambient;
 		m_instances[index].diffuse = diffuse;
 		m_dirty = true;
+	}
+
+	void InstanceBatch::setOpacity(std::size_t index, float opacity)
+	{
+		if (index >= m_instances.size()) return;
+
+		m_instances[index].opacity = opacity;
+		m_dirty = true;
+	}
+
+	void InstanceBatch::sortBackToFront(const glm::mat4& view)
+	{
+		// the camera looks down its negative z axis, so the smallest z is the farthest
+		auto viewZ = [&view](const Instance& i) { return (view * i.model[3]).z; };
+		std::sort(m_instances.begin(), m_instances.end(), [&](const Instance& a, const Instance& b) { return viewZ(a) < viewZ(b); });
+		m_dirty = true;
+	}
+
+	glm::vec3 InstanceBatch::centre() const
+	{
+		glm::vec3 sum(0.f);
+		for (const Instance& instance : m_instances) sum += glm::vec3(instance.model[3]);
+		return m_instances.empty() ? sum : sum / static_cast<float>(m_instances.size());
 	}
 
 	void InstanceBatch::createBuffers() const
@@ -131,6 +161,10 @@ namespace sh
 		glVertexAttribPointer(kDiffuseLocation, 3, GL_FLOAT, GL_FALSE, sizeof(Instance), (void*)offsetof(Instance, diffuse));
 		glEnableVertexAttribArray(kDiffuseLocation);
 		glVertexAttribDivisor(kDiffuseLocation, 1);
+
+		glVertexAttribPointer(kOpacityLocation, 1, GL_FLOAT, GL_FALSE, sizeof(Instance), (void*)offsetof(Instance, opacity));
+		glEnableVertexAttribArray(kOpacityLocation);
+		glVertexAttribDivisor(kOpacityLocation, 1);
 
 		glBindVertexArray(0);
 	}

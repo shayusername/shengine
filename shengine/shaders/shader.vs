@@ -7,12 +7,14 @@ layout (location = 2) in vec2 aTexCoord;
 layout (location = 3) in mat4 aInstanceModel;
 layout (location = 7) in vec3 aInstanceAmbient;
 layout (location = 8) in vec3 aInstanceDiffuse;
+layout (location = 9) in float aInstanceOpacity;
 
 out vec3 FragPos;
 out vec3 Normal;
 out vec2 TexCoord;
 out vec3 InstanceAmbient;
 out vec3 InstanceDiffuse;
+out float InstanceOpacity;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -48,6 +50,7 @@ void main()
 	TexCoord = aTexCoord;
 	InstanceAmbient = aInstanceAmbient;
 	InstanceDiffuse = aInstanceDiffuse;
+	InstanceOpacity = aInstanceOpacity;
 
 	gl_Position = proj * view * worldPos;
 }

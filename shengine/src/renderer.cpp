@@ -1,5 +1,8 @@
 #include "shengine/renderer.h"
 
+#include <algorithm>
+#include <iostream>
+
 namespace
 {
 	constexpr float kLampSize = 0.2f;
@@ -81,11 +84,17 @@ namespace sh
 		m_loc.diffuse = m_shader.location("material.diffuse");
 		m_loc.specular = m_shader.location("material.specular");
 		m_loc.shininess = m_shader.location("material.shininess");
+		m_loc.opacity = m_shader.location("material.opacity");
+		m_loc.alphaCutoff = m_shader.location("material.alphaCutoff");
+		m_loc.twoSided = m_shader.location("material.twoSided");
 		m_loc.lampModel = m_lampShader.location("model");
 		m_loc.lampColour = m_lampShader.location("lightColour");
 		m_loc.outlineModel = m_outlineShader.location("model");
 		m_loc.outlineOffset = m_outlineShader.location("offset");
 		m_loc.outlineColour = m_outlineShader.location("outlineColour");
+		m_loc.outlineCutoff = m_outlineShader.location("alphaCutoff");
+		m_outlineShader.use();
+		m_outlineShader.setInt("diffuseMap", 0);
 	}
 
 	void Renderer::clear(const glm::vec4& c)
@@ -137,6 +146,16 @@ namespace sh
 
 	void Renderer::begin(const Camera& cam, float aspectRatio, const LightSet& lights)
 	{
+		// anything still queued belongs to a frame that has already been shown
+		if (!m_transparent.empty() || !m_queuedOutlines.empty())
+		{
+			if (!m_warnedNoEnd) std::cerr << "warning: renderer.end() was not called, so transparent objects, world text and outlines were never drawn\n";
+			m_warnedNoEnd = true;
+			m_transparent.clear();
+			m_queuedOutlines.clear();
+			m_queuedItems.clear();
+		}
+
 		m_state.setDepth(m_sceneDepth);
 		setCamera(cam, aspectRatio);
 		m_shader.use();
@@ -199,20 +218,44 @@ namespace sh
 	{
 		// uniforms keep their values between draws
 		SentMaterial& sent = m_sentMaterial;
-		if (!sent.valid || sent.ambient != m.ambient || sent.diffuse != m.diffuse || sent.specular != m.specular || sent.shininess != m.shininess)
+		const float opacity = m.isTransparent() ? m.opacity : 1.f;
+		const float cutoff = m.blend == BlendMode::Cutout ? m.alphaCutoff : 0.f;
+		const bool twoSided = m.blend != BlendMode::Opaque; // you can see the back of glass and grass
+		if (!sent.valid || sent.ambient != m.ambient || sent.diffuse != m.diffuse || sent.specular != m.specular || sent.shininess != m.shininess
+			|| sent.opacity != opacity || sent.alphaCutoff != cutoff || sent.twoSided != twoSided)
 		{
 			m_shader.setVec3(m_loc.ambient, m.ambient);
 			m_shader.setVec3(m_loc.diffuse, m.diffuse);
 			m_shader.setVec3(m_loc.specular, m.specular);
 			m_shader.setFloat(m_loc.shininess, m.shininess);
-			sent = { m.ambient, m.diffuse, m.specular, m.shininess, true };
+			m_shader.setFloat(m_loc.opacity, opacity);
+			m_shader.setFloat(m_loc.alphaCutoff, cutoff);
+			m_shader.setInt(m_loc.twoSided, twoSided ? 1 : 0);
+			sent = { m.ambient, m.diffuse, m.specular, m.shininess, opacity, cutoff, twoSided, true };
 		}
 
 		(m.diffuseMap ? *m.diffuseMap : m_whiteTexture).bind(0);
 		(m.specularMap ? *m.specularMap : m_whiteTexture).bind(1);
 	}
 
+	float Renderer::viewDepth(const glm::vec3& worldPosition) const
+	{
+		return (m_view * glm::vec4(worldPosition, 1.f)).z;
+	}
+
 	void Renderer::drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model)
+	{
+		if (!material.isTransparent())
+		{
+			renderMesh(mesh, material, model);
+			return;
+		}
+
+		const float depth = viewDepth(glm::vec3(model * glm::vec4(mesh.centre(), 1.f)));
+		m_transparent.push_back({ depth, &mesh, nullptr, nullptr, model, material });
+	}
+
+	void Renderer::renderMesh(const Mesh& mesh, const Material& material, const glm::mat4& model)
 	{
 		m_shader.use();
 		m_shader.setMat4(m_loc.model, model);
@@ -241,6 +284,21 @@ namespace sh
 	{
 		if (batch.empty() || !batch.mesh()) return;
 
+		if (!batch.m_material.isTransparent())
+		{
+			renderBatch(batch);
+			return;
+		}
+
+		Transparent item;
+		item.depth = viewDepth(batch.centre());
+		item.batch = &batch;
+		item.material = batch.m_material;
+		m_transparent.push_back(std::move(item));
+	}
+
+	void Renderer::renderBatch(const InstanceBatch& batch)
+	{
 		// instanced mode makes the shader read each matrix and colour copy instead of uniforms
 		m_shader.use();
 		m_shader.setInt(m_loc.instanced, 1);
@@ -251,18 +309,59 @@ namespace sh
 
 	void Renderer::draw(const Text& text)
 	{
-		// tested but never written
-		auto depth = scopedDepth(DepthState::transparent());
+		if (!text.visible || !text.font) return;
 
-		m_text.drawWorld(text, m_view, m_proj);
+		// text is see-through around its letters, so it is sorted with everything else that is
+		Transparent item;
+		item.depth = viewDepth(text.transform.position);
+		item.text = &text;
+		m_transparent.push_back(std::move(item));
 	}
 
 	void Renderer::draw(const UIText& text)
 	{
-		// ignores depth 
+		end(); // the screen text has to sit on top of anything still waiting
+
 		auto depth = scopedDepth(DepthState::overlay());
+		auto blend = scopedBlend(BlendState::alpha());
 
 		m_text.drawUI(text, m_screenSize);
+	}
+
+	void Renderer::end()
+	{
+		flushTransparent();
+
+		// outlines that show through walls go over the see-through objects too
+		for (const QueuedOutline& queued : m_queuedOutlines)
+			renderOutline(std::span<const OutlineItem>(m_queuedItems).subspan(queued.first, queued.count), queued.outline);
+
+		m_queuedOutlines.clear();
+		m_queuedItems.clear();
+	}
+
+	void Renderer::flushTransparent()
+	{
+		if (m_transparent.empty()) return;
+
+		// farthest first. A stable sort keeps the draw order of things at the same depth
+		std::stable_sort(m_transparent.begin(), m_transparent.end(), [](const Transparent& a, const Transparent& b) { return a.depth < b.depth; });
+
+		// tested against the solid objects but never written
+		auto depth = scopedDepth(DepthState{ true, false, m_sceneDepth.func });
+		auto blend = scopedBlend(BlendState::alpha());
+
+		for (const Transparent& item : m_transparent)
+		{
+			const bool additive = !item.text && item.material.blend == BlendMode::Additive;
+			m_state.setBlend(additive ? BlendState::additive() : BlendState::alpha());
+
+			if (item.text) m_text.drawWorld(*item.text, m_view, m_proj);
+			else if (m_depthView) continue; // they write no depth, so there is nothing to show
+			else if (item.mesh) renderMesh(*item.mesh, item.material, item.model);
+			else renderBatch(*item.batch);
+		}
+		m_transparent.clear();
 	}
 
 	void Renderer::drawOutline(const GameObject& object, const Outline& outline)
@@ -275,33 +374,65 @@ namespace sh
 	{
 		m_outlineItems.clear();
 		for (const GameObject* object : objects)
-			if (object && object->visible) m_outlineItems.push_back({ &object->mesh(), drawMatrix(*object) });
-		drawOutlineItems(outline);
+			if (object && object->visible) addOutlineItem(object->mesh(), object->material, drawMatrix(*object));
+		submitOutline(outline);
 	}
 
 	void Renderer::drawOutline(const Mesh& mesh, const Transform& transform, const Outline& outline)
 	{
 		m_outlineItems.clear();
-		m_outlineItems.push_back({ &mesh, transform.matrix() });
-		drawOutlineItems(outline);
+		addOutlineItem(mesh, mesh.m_material, transform.matrix());
+		submitOutline(outline);
 	}
 
 	void Renderer::drawOutline(const Model& model, const Transform& transform, const Outline& outline)
 	{
 		const glm::mat4 matrix = transform.matrix();
 		m_outlineItems.clear();
-		for (const Mesh& mesh : model.meshes()) m_outlineItems.push_back({ &mesh, matrix });
-		drawOutlineItems(outline);
+		for (const Mesh& mesh : model.meshes()) addOutlineItem(mesh, mesh.m_material, matrix);
+		submitOutline(outline);
 	}
 
-	void Renderer::drawOutlineItems(const Outline& outline)
+	void Renderer::addOutlineItem(const Mesh& mesh, const Material& material, const glm::mat4& model)
 	{
-		if (m_outlineItems.empty() || outline.width <= 0.f) return;
+		const bool holes = material.blend == BlendMode::Cutout && material.diffuseMap;
+		m_outlineItems.push_back({ &mesh, model, holes ? material.diffuseMap.get() : nullptr, holes ? material.alphaCutoff : 0.f });
+	}
+
+	void Renderer::submitOutline(const Outline& outline)
+	{
+		if (m_outlineItems.empty()) return;
+
+		if (!outline.onTop)
+		{
+			renderOutline(m_outlineItems, outline);
+			return;
+		}
+
+		m_queuedOutlines.push_back({ m_queuedItems.size(), m_outlineItems.size(), outline });
+		m_queuedItems.insert(m_queuedItems.end(), m_outlineItems.begin(), m_outlineItems.end());
+	}
+
+	void Renderer::renderOutline(std::span<const OutlineItem> items, const Outline& outline)
+	{
+		if (outline.width <= 0.f) return;
 		if (m_screenSize.x <= 0.f || m_screenSize.y <= 0.f) return; // minimised window
 
-		// neither pass writes depth, so outlining leaves the depth buffer as it found it
+		// the mask never writes depth
 		auto depth = scopedDepth(outline.onTop ? DepthState::overlay() : DepthState{ true, false, DepthFunc::LessEqual });
+		auto blend = scopedBlend(BlendState::disabled());
 		m_outlineShader.use();
+
+		auto drawItems = [&]
+		{
+			for (const OutlineItem& item : items)
+			{
+				(item.cutoutMap ? *item.cutoutMap : m_whiteTexture).bind(0);
+				m_outlineShader.setFloat(m_loc.outlineCutoff, item.cutoff);
+				m_outlineShader.setMat4(m_loc.outlineModel, item.model);
+				item.mesh->draw();
+			}
+		};
 
 		// pass 1: mark the pixels the shape covers, without drawing any colour
 		{
@@ -310,14 +441,12 @@ namespace sh
 			glClear(GL_STENCIL_BUFFER_BIT); // the write mask limits this to the outline bit
 
 			m_outlineShader.setVec2(m_loc.outlineOffset, glm::vec2(0.f));
-			for (const OutlineItem& item : m_outlineItems)
-			{
-				m_outlineShader.setMat4(m_loc.outlineModel, item.model);
-				item.mesh->draw();
-			}
+			drawItems();
 		}
 
-		// pass 2: draw shifted copies of the shape, keeping only what falls outside the mark
+		// pass 2: draw shifted copies of the shape, keeping only what falls outside the mark.
+		// A depth tested border writes its depth, so see-through objects behind it can't paint over it
+		auto borderDepth = scopedDepth(outline.onTop ? DepthState::overlay() : DepthState{ true, true, DepthFunc::LessEqual });
 		auto stencil = scopedStencil(StencilState::notEqual(kOutlineStencilBit, kOutlineStencilBit));
 		m_outlineShader.setVec3(m_loc.outlineColour, outline.colour);
 
@@ -325,11 +454,7 @@ namespace sh
 		for (const glm::vec2& direction : kOutlineDirections)
 		{
 			m_outlineShader.setVec2(m_loc.outlineOffset, direction * pixels);
-			for (const OutlineItem& item : m_outlineItems)
-			{
-				m_outlineShader.setMat4(m_loc.outlineModel, item.model);
-				item.mesh->draw();
-			}
+			drawItems();
 		}
 	}
 
