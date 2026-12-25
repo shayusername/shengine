@@ -1,5 +1,5 @@
-# shengine
-A C++20 game engine built on OpenGL 3.3.
+![shegnine](media/shengine-logo.png)
+A small personal game engine/framework built on OpenGL.
 
 **Contents:** [About](#about) · [Features](#features) · [How it works](#how-it-works) · [Requirements](#requirements) · [Getting started](#getting-started) · [Screenshots](#screenshots) · [Project layout](#project-layout) · [Built with](#built-with)
 
@@ -297,18 +297,18 @@ In a terminal in your game folder (on Windows, **View > Terminal** in Visual Stu
 
 
 ### Lighting
-![Lighting](screenshots/lighting.png)
+![Lighting](media/lighting.png)
 Lighting from the engine's lighting shader.
 
-![Multiple Lights](screenshots/multiple-lights.png)
+![Multiple Lights](media/multiple-lights.png)
 Multiple lights displayed in one scene.
 
 ### Tetris
-![Tetris](screenshots/tetris.png)
+![Tetris](media/tetris.png)
 Tetris, made with shengine.
 
 ### Pong
-![Pong](screenshots/pong.png)
+![Pong](media/pong.png)
 Pong, made with shengine.
 
 
