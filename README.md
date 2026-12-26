@@ -1,61 +1,17 @@
 ![shegnine](media/shengine-logo.png)
-A small personal game engine/framework built on OpenGL.
+&nbsp;
 
-**Contents:** [About](#about) · [Features](#features) · [How it works](#how-it-works) · [Requirements](#requirements) · [Getting started](#getting-started) · [Screenshots](#screenshots) · [Project layout](#project-layout) · [Built with](#built-with)
+&nbsp;
+
+**Contents:** [About](#about) · [Features](#features) · [Getting started](#getting-started) · [Screenshots](#screenshots) · [Built with](#built-with)
 
 
 
 ## About
 
-shengine is a small game engine written in C++20 on top of OpenGL 3.3. It is a static library that a game links against. A game includes one header, `<shengine/shengine.h>`, and everything lives in the `sh` namespace.
+shengine is a game engine/framework created for personal use. It is a static library, a game includes one header `<shengine/shengine.h>` and everything lives within the `sh` namespace.
 
 It handles the window, input, camera, lighting, models, text, physics, particles and JSON loading, so a game only has to describe what is in its world and what happens each frame, without touching OpenGL directly. The engine builds with CMake, which downloads and builds every dependency the first time it configures, so there is nothing to install by hand and a finished game is a single self-contained executable.
-
-A complete game, with a lit scene, a camera and a cube falling onto the ground, is short enough to read in one go:
-
-```cpp
-#include <shengine/shengine.h>
-
-int main()
-{
-    sh::Window window(1280, 720, "my game");
-    sh::Input input(window);
-    sh::Renderer renderer;
-    sh::Camera camera(glm::vec3(0.f, 3.f, 8.f));
-
-    // a sun, and the lights are handed to the renderer every frame
-    sh::LightSet lights;
-    lights.directional.push_back(sh::DirectionalLight{});
-
-    // a static ground and a cube that falls onto it
-    sh::Plane ground({}, sh::Transform{}, sh::Material::fromColour(glm::vec3(0.35f, 0.4f, 0.35f)));
-    ground.makeStatic();
-
-    sh::Cube cube(sh::Transform{ glm::vec3(0.f, 5.f, 0.f) }, sh::Material::fromColour(glm::vec3(0.9f, 0.3f, 0.2f)));
-    cube.enablePhysics();
-    cube.physics.bounciness = 0.4f;
-
-    sh::PhysicsWorld world;
-    world.add(ground);
-    world.add(cube);
-
-    while (window.isOpen())
-    {
-        window.beginFrame();
-
-        if (input.isKeyPressed(sh::Key::Escape)) window.close();
-        camera.processInput(input, window.deltaTime());
-        world.step(window.deltaTime());
-
-        renderer.clear(glm::vec4(0.1f, 0.1f, 0.15f, 1.f));
-        renderer.begin(camera, window.aspectRatio(), lights);
-        renderer.draw(ground);
-        renderer.draw(cube);
-
-        window.endFrame();
-    }
-}
-```
 
 
 
@@ -103,53 +59,15 @@ int main()
 **Data**
 - JSON files loaded in one call with `sh::loadJson` (nlohmann/json), with arrays readable straight into `glm` vectors.
 
+**Performance**
+- Face culling, on by default, with a per-material setting and a global switch.
+- `sh::Fps`, an on-screen frame rate counter.
+- Vsync can be turned off with `window.setVSync(false)`.
+
 **Build and tooling**
 - CMake build with presets for Windows (Visual Studio 2022) and Linux.
 - Dependencies are fetched at pinned versions and built as static libraries, so a game has no DLLs to ship.
 - A starter game in `templates/game`, an `assets` folder that is created for each game and copied next to its executable, and install and zip packaging.
-
-
-
-## How it works
-
-**The frame.** A game is a loop, and every frame follows the same order:
-
-```
-window.beginFrame()                      poll events, work out delta time, update input
-    your game logic                      read input, move things, step the physics world
-renderer.clear(...)                      wipe the last frame
-renderer.begin(camera, aspect, lights)   set the camera and the lights
-renderer.draw(...)                       objects, models and world text
-renderer.draw(uiText)                    screen text goes last so it sits on top
-window.endFrame()                        show the frame
-```
-
-**Game objects.** Every shape (`Cube`, `Quad`, `Tri`, `Sphere`, `Plane`) is a `GameObject`. A game object holds a `Transform` (position, rotation in degrees and scale), a `Material`, a `visible` flag, a string `tag` for your own logic, and its `Physics` settings. Physics is off until you call `enablePhysics()`, `makeStatic()` or `makeTrigger()`, so a plain object costs nothing. You can derive your own classes from the shapes.
-
-**Physics.** A `PhysicsWorld` keeps a list of objects. You either hand it objects you own with `add()`, or ask it to build and own them with `create<T>()`. Each call to `step(dt)` adds the frame's time to an accumulator and advances the simulation in fixed steps of 1/120 of a second (at most 10 per frame, so a very slow frame slows the game down instead of snowballing). If a camera or anything else follows a physics object, use the object's `renderPosition()`, which is the smoothed position that is actually drawn.
-
-**Rendering.** `begin()` sets the camera and the lights, and `draw()` applies the object's material and transform and issues the draw call. The lighting runs in a fragment shader.
-
-**Text.** A `Font` is loaded once, and any number of `Text` and `UIText` objects can share it.
-
-**Resources.** The window, shaders, textures, meshes and fonts are move-only and clean up after themselves when they go out of scope, so there is no manual freeing. Anything that touches OpenGL needs the window to exist first, because the window creates the OpenGL context.
-
-
-
-## Requirements
-
-- A GPU and driver that support OpenGL 3.3.
-- [CMake](https://cmake.org/download/) 3.21 or newer, and [git](https://git-scm.com/downloads).
-- A C++20 compiler:
-  - **Windows:** Visual Studio 2022 with the **Desktop development with C++** workload (it includes CMake).
-  - **Linux:** GCC or Clang. On Ubuntu or Debian, install the build tools and the X11 development packages:
-    ```
-    sudo apt install build-essential cmake git libgl-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
-    ```
-
-Tested on Windows with Visual Studio 2022 and on Linux with GCC 13. macOS has not been tested.
-
-The first configure downloads GLFW, GLM, Assimp, FreeType and nlohmann/json, so it needs an internet connection. No libraries need installing by hand.
 
 
 
@@ -243,32 +161,6 @@ my-game/
     engine/             link to shengine
 ```
 
-### Working on a game
-
-**Adding a class.** In Solution Explorer, right-click a folder and choose **Add > New File**. Start headers with `#pragma once`, then press F5.
-
-| Class belongs to | Header goes in | `.cpp` goes in |
-|---|---|---|
-| Your game | `src` | `src` |
-| The engine | `engine/shengine/include/shengine` | `engine/shengine/src` |
-
-For an engine class, also add `#include "yourclass.h"` to `shengine.h`.
-
-**Adding assets.** Drop files into the folders in `assets`. They are copied next to the executable on every build and included when you package the game. Load them with paths like these:
-```cpp
-auto font = std::make_shared<sh::Font>("assets/fonts/font.ttf", 48);
-sh::Json level = sh::loadJson("assets/data/level.json");
-```
-
-**Saving your work.** The engine and your game are separate repositories. Commit engine changes from your shengine folder and game changes from your game folder. Don't run `git clean -x` in a game folder, as it can reach through the `engine` link.
-
-**Naming the executable.** Add this to the game's `CMakeLists.txt`, after `add_executable`:
-```cmake
-set_target_properties(game PROPERTIES OUTPUT_NAME "my-game")
-```
-
-**Without a local engine.** Skip step 2 and the engine is downloaded from GitHub automatically.
-
 ### Package your game
 
 In a terminal in your game folder (on Windows, **View > Terminal** in Visual Studio):
@@ -313,23 +205,7 @@ Pong, made with shengine.
 
 
 
-## Project layout
-
-```
-CMakeLists.txt          the engine build
-CMakePresets.json       build presets
-cmake/                  dependency, shader-embedding and game-asset scripts
-shengine/
-    include/shengine/   public headers
-    src/                engine source
-    shaders/            GLSL shaders, compiled into the library at build time
-    external/           glad and stb
-templates/game/         starter game, copy it to begin a new one
-screenshots/
-```
-
-
-
 ## Built with
 
+[GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading) · [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (JSON)
 [GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading) · [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (JSON)
