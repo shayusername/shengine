@@ -60,6 +60,20 @@ namespace sh
 		m_colourWrite = write;
 	}
 
+	void RenderState::setCull(const CullState& state)
+	{
+		if (state.enabled != m_cull.enabled)
+		{
+			if (state.enabled) glEnable(GL_CULL_FACE);
+			else glDisable(GL_CULL_FACE);
+		}
+		if (state.face != m_cull.face) glCullFace(static_cast<GLenum>(state.face));
+		// sent even while culling is off
+		if (state.frontFace != m_cull.frontFace) glFrontFace(static_cast<GLenum>(state.frontFace));
+
+		m_cull = state;
+	}
+
 	void RenderState::resync()
 	{
 		if (m_depth.test) glEnable(GL_DEPTH_TEST);
@@ -80,5 +94,10 @@ namespace sh
 
 		const GLboolean colour = m_colourWrite ? GL_TRUE : GL_FALSE;
 		glColorMask(colour, colour, colour, colour);
+
+		if (m_cull.enabled) glEnable(GL_CULL_FACE);
+		else glDisable(GL_CULL_FACE);
+		glCullFace(static_cast<GLenum>(m_cull.face));
+		glFrontFace(static_cast<GLenum>(m_cull.frontFace));
 	}
 }

@@ -26,6 +26,7 @@ namespace sh
 		// all particles share one mesh and one material
 		m_batch.setMesh(primitives::quad());
 		m_batch.m_material.specular = glm::vec3(0.f);
+		m_batch.m_material.cull = CullMode::None; // particles are flat
 
 		m_items.assign(count, Item{});
 		for (std::size_t i = 0; i < count; ++i)

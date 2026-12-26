@@ -72,13 +72,16 @@ namespace
 			std::vector<unsigned int> indices;
 			indices.reserve(mesh->mNumFaces * 3);
 
+			// a node with a negative scale mirrors its mesh which turns the triangles inside out
+			const bool mirrored = glm::determinant(glm::mat3(transform)) < 0.f;
+
 			for (unsigned int i = 0; i < mesh->mNumFaces; i++)
 			{
 				const aiFace& face = mesh->mFaces[i];
 				if (face.mNumIndices != 3) continue; // stray lines or points, mesh only draws triangles
 				indices.push_back(face.mIndices[0]);
-				indices.push_back(face.mIndices[1]);
-				indices.push_back(face.mIndices[2]);
+				indices.push_back(face.mIndices[mirrored ? 2 : 1]);
+				indices.push_back(face.mIndices[mirrored ? 1 : 2]);
 			}
 
 			sh::Material material;
@@ -114,6 +117,10 @@ namespace
 				result.opacity = opacity;
 				result.blend = sh::BlendMode::Alpha;
 			}
+
+			// set by glTF's doubled sided and some other formats
+			int twoSided = 0;
+			if (material->Get(AI_MATKEY_TWOSIDED, twoSided) == aiReturn_SUCCESS && twoSided) result.cull = sh::CullMode::None;
 
 			// glTF says exactly what it wants
 			aiString mode;

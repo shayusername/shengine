@@ -16,6 +16,15 @@ namespace sh
 		Additive	// added to what is behind: fire, glows
 	};
 
+	// which sides of a material's triangles are thrown away
+	enum class CullMode
+	{
+		Auto,	// back for opaque materials
+		Back,   // the standard choice for closed shapes
+		Front,	// only the inside is drawn
+		None	// both sides are drawn
+	};
+
 	struct Material
 	{
 		glm::vec3 ambient{ 0.f }; // base colour under ambient lighting 
@@ -29,9 +38,17 @@ namespace sh
 		BlendMode blend{ BlendMode::Opaque };
 		float opacity{ 1.f };		// multiplies the texture's alpha, used by Alpha and Additive
 		float alphaCutoff{ 0.5f };	// used by Cutout
+		CullMode cull{ CullMode::Auto };
 
 		// drawn after everything solid, farthest first
 		bool isTransparent() const { return blend == BlendMode::Alpha || blend == BlendMode::Additive; }
+
+		// cull with auto worked out
+		CullMode cullMode() const
+		{
+			if (cull != CullMode::Auto) return cull;
+			return blend == BlendMode::Opaque ? CullMode::Back : CullMode::None;
+		}
 
 		// creates a material using a single colour
 		static Material fromColour(const glm::vec3& colour, const glm::vec3& specular = glm::vec3(0.5f), float shininess = 32.f)

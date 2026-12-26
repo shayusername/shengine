@@ -220,7 +220,7 @@ namespace sh
 		SentMaterial& sent = m_sentMaterial;
 		const float opacity = m.isTransparent() ? m.opacity : 1.f;
 		const float cutoff = m.blend == BlendMode::Cutout ? m.alphaCutoff : 0.f;
-		const bool twoSided = m.blend != BlendMode::Opaque; // you can see the back of glass and grass
+		const bool twoSided = m.cullMode() != CullMode::Back; // the back can be seen so light properly
 		if (!sent.valid || sent.ambient != m.ambient || sent.diffuse != m.diffuse || sent.specular != m.specular || sent.shininess != m.shininess
 			|| sent.opacity != opacity || sent.alphaCutoff != cutoff || sent.twoSided != twoSided)
 		{
@@ -236,6 +236,18 @@ namespace sh
 
 		(m.diffuseMap ? *m.diffuseMap : m_whiteTexture).bind(0);
 		(m.specularMap ? *m.specularMap : m_whiteTexture).bind(1);
+	}
+
+	void Renderer::applyCulling(CullMode mode, bool mirrored)
+	{
+		CullState state = mode == CullMode::Front ? CullState::frontFaces() : CullState::backFaces();
+		state.enabled = m_faceCulling && mode != CullMode::None;
+
+		// a mirrored transform reverses the order of every triangle's corners
+		if (mirrored) state.frontFace = FrontFace::Clockwise;
+
+		// only calls openGL if something changed
+		m_state.setCull(state);
 	}
 
 	float Renderer::viewDepth(const glm::vec3& worldPosition) const
@@ -259,7 +271,9 @@ namespace sh
 	{
 		m_shader.use();
 		m_shader.setMat4(m_loc.model, model);
-		m_shader.setMat3(m_loc.normalMatrix, glm::transpose(glm::inverse(glm::mat3(model))));		applyMaterial(material);
+		m_shader.setMat3(m_loc.normalMatrix, glm::transpose(glm::inverse(glm::mat3(model))));
+		applyMaterial(material);
+		applyCulling(material.cullMode(), glm::determinant(glm::mat3(model)) < 0.f);
 		mesh.draw();
 	}
 
@@ -303,6 +317,7 @@ namespace sh
 		m_shader.use();
 		m_shader.setInt(m_loc.instanced, 1);
 		applyMaterial(batch.m_material);
+		applyCulling(batch.m_material.cullMode(), false);
 		batch.draw();
 		m_shader.setInt(m_loc.instanced, 0);
 	}
@@ -324,6 +339,7 @@ namespace sh
 
 		auto depth = scopedDepth(DepthState::overlay());
 		auto blend = scopedBlend(BlendState::alpha());
+		auto cull = scopedCull(CullState::disabled());
 
 		m_text.drawUI(text, m_screenSize);
 	}
@@ -338,6 +354,7 @@ namespace sh
 
 		m_queuedOutlines.clear();
 		m_queuedItems.clear();
+		m_state.setCull(CullState::disabled()); // leave openGL as it was found
 	}
 
 	void Renderer::flushTransparent()
@@ -356,7 +373,11 @@ namespace sh
 			const bool additive = !item.text && item.material.blend == BlendMode::Additive;
 			m_state.setBlend(additive ? BlendState::additive() : BlendState::alpha());
 
-			if (item.text) m_text.drawWorld(*item.text, m_view, m_proj);
+			if (item.text)
+			{
+				m_state.setCull(CullState::disabled()); // text can be read from behind
+				m_text.drawWorld(*item.text, m_view, m_proj);
+			}
 			else if (m_depthView) continue; // they write no depth, so there is nothing to show
 			else if (item.mesh) renderMesh(*item.mesh, item.material, item.model);
 			else renderBatch(*item.batch);
@@ -421,6 +442,7 @@ namespace sh
 		// the mask never writes depth
 		auto depth = scopedDepth(outline.onTop ? DepthState::overlay() : DepthState{ true, false, DepthFunc::LessEqual });
 		auto blend = scopedBlend(BlendState::disabled());
+		auto cull = scopedCull(CullState::disabled());
 		m_outlineShader.use();
 
 		auto drawItems = [&]
@@ -466,6 +488,7 @@ namespace sh
 		m_lampShader.use();
 		m_lampShader.setMat4(m_loc.lampModel, model);
 		m_lampShader.setVec3(m_loc.lampColour, lampColour(diffuse));
+		applyCulling(CullMode::Back, false);
 		m_cubeMesh->draw();
 	}
 

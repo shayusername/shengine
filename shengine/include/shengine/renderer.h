@@ -53,6 +53,10 @@ namespace sh
 		void setWireframe(bool enabled);
 		const glm::mat4& view() const { return m_view; }
 
+		// face culling is on by default
+		void setFaceCulling(bool enabled) { m_faceCulling = enabled; }
+		bool faceCulling() const { return m_faceCulling; }
+
 		// depth testing
 		void setDepthFunc(DepthFunc func);
 		DepthFunc depthFunc() const { return m_sceneDepth.func; }
@@ -64,6 +68,7 @@ namespace sh
 		[[nodiscard]] StencilScope scopedStencil(const StencilState& state) { return StencilScope(m_state, state); }
 		[[nodiscard]] BlendScope scopedBlend(const BlendState& state) { return BlendScope(m_state, state); }
 		[[nodiscard]] ColourWriteScope scopedColourWrite(bool write) { return ColourWriteScope(m_state, write); }
+		[[nodiscard]] CullScope scopedCull(const CullState& state) { return CullScope(m_state, state); }
 
 		// debug view
 		void setDepthView(bool on) { m_depthView = on; }
@@ -112,12 +117,14 @@ namespace sh
 		void renderBatch(const InstanceBatch& batch);
 		void setCamera(const Camera& cam, float aspectRatio);
 		void applyMaterial(const Material& material);
+		void applyCulling(CullMode mode, bool mirrored);
 		void drawMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
 		void drawLamp(const glm::vec3& position, const glm::vec3& diffuse);
 
 		RenderState m_state; // must be first
 		DepthState m_sceneDepth = DepthState::opaque();
 		bool m_depthView = false;
+		bool m_faceCulling = true;
 		float m_near = 0.1f;
 		float m_far = 100.f;
 		Shader m_shader;

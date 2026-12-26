@@ -150,6 +150,35 @@ namespace sh
 		bool operator==(const BlendState&) const = default;
 	};
 
+	// which side of a triangle is thrown away
+	enum class CullFace : GLenum
+	{
+		Back = GL_BACK,
+		Front = GL_FRONT
+	};
+
+	// the order of the corners that makes a side the front
+	enum class FrontFace : GLenum
+	{
+		CounterClockwise = GL_CCW,
+		Clockwise = GL_CW
+	};
+
+	// the face culling settings as plain data
+	struct CullState
+	{
+		bool enabled = false;
+		CullFace face = CullFace::Back;
+		FrontFace frontFace = FrontFace::CounterClockwise;
+
+		// presets
+		static CullState disabled() { return {}; }
+		static CullState backFaces() { return { true, CullFace::Back }; }
+		static CullState frontFaces() { return { true, CullFace::Front }; }
+
+		bool operator==(const CullState&) const = default;
+	};
+
 	class RenderState
 	{
 	public:
@@ -168,6 +197,9 @@ namespace sh
 		void setColourWrite(bool write);
 		bool colourWrite() const { return m_colourWrite; }
 
+		void setCull(const CullState& state);
+		const CullState& cull() const { return m_cull; }
+
 		// resend the settings to openGL
 		void resync();
 
@@ -175,6 +207,7 @@ namespace sh
 		DepthState m_depth;
 		StencilState m_stencil;
 		BlendState m_blend;
+		CullState m_cull;
 		bool m_colourWrite = true;
 	};
 
@@ -248,5 +281,23 @@ namespace sh
 	private:
 		RenderState& m_state;
 		bool m_previous;
+	};
+
+	// the same again, for face culling
+	class [[nodiscard]] CullScope
+	{
+	public:
+		CullScope(RenderState& state, const CullState& temporary) : m_state(state), m_previous(state.cull())
+		{
+			m_state.setCull(temporary);
+		}
+		~CullScope() { m_state.setCull(m_previous); }
+
+		CullScope(const CullScope&) = delete;
+		CullScope& operator=(const CullScope&) = delete;
+
+	private:
+		RenderState& m_state;
+		CullState m_previous;
 	};
 }
