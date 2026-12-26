@@ -68,7 +68,7 @@ namespace
 
 namespace sh
 {
-	Renderer::Renderer(const std::string& shaderFolder) 
+	Renderer::Renderer(const std::string& shaderFolder)
 		: m_shader(Shader::fromName("shader", shaderFolder, lightLimits())), m_lampShader(Shader::fromName("lamp", shaderFolder))
 		, m_outlineShader(Shader::fromName("outline", shaderFolder))
 		, m_cubeMesh(primitives::cube()), m_whiteTexture(Texture::solid(255, 255, 255)), m_text(shaderFolder)
@@ -95,6 +95,12 @@ namespace sh
 		m_loc.outlineCutoff = m_outlineShader.location("alphaCutoff");
 		m_outlineShader.use();
 		m_outlineShader.setInt("diffuseMap", 0);
+		s_current = this;
+	}
+
+	Renderer::~Renderer()
+	{
+		if (s_current == this) s_current = nullptr;
 	}
 
 	void Renderer::clear(const glm::vec4& c)

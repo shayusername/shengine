@@ -35,6 +35,10 @@ namespace sh
 
 		void setCursorCaptured(bool captured);
 
+		// wait for the screen before showing each frame,on by default
+		void setVSync(bool enabled);
+		bool vsync() const { return m_vsync; }
+
 	private:
 		friend class Input;
 
@@ -62,6 +66,8 @@ namespace sh
 		float m_scrollDelta = 0.f;
 		glm::dvec2 m_lastMouse{ 0.0 };
 		bool m_firstMouse = true;
+
+		bool m_vsync = true;
 
 		Input* m_input = nullptr;
 	};

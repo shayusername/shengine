@@ -35,3 +35,4 @@
 #include "render_state.h"
 #include "outline.h"
 #include "json.h"
+#include "fps.h"

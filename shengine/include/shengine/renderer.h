@@ -25,6 +25,14 @@ namespace sh
 	{
 	public:
 		explicit Renderer(const std::string& shaderFolder = "");
+		~Renderer();
+
+		// current holds a pointer to the renderer so it can't be copied or moved
+		Renderer(const Renderer&) = delete;
+		Renderer& operator=(const Renderer&) = delete;
+
+		// the renderer made most recently or null
+		static Renderer* current() { return s_current; }
 
 		void clear(const glm::vec4& colour);
 		void begin(const Camera& cam, float aspectRatio);
@@ -176,5 +184,7 @@ namespace sh
 			bool twoSided = false;
 			bool valid = false;
 		} m_sentMaterial;
+
+		inline static Renderer* s_current = nullptr;
 	};
 }

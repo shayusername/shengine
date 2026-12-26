@@ -37,7 +37,8 @@ namespace sh
 			throw std::runtime_error("failed to initialise GLAD");
 		}
 
-		glfwSwapInterval(1);	// vsync
+		// vsync
+		glfwSwapInterval(m_vsync ? 1 : 0);
 
 		// on high-DPI screens the framebuffer can be bigger than the window
 		glfwGetFramebufferSize(m_window, &m_width, &m_height);
@@ -96,6 +97,12 @@ namespace sh
 	{
 		glfwSetInputMode(m_window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 		m_firstMouse = true; // avoids a jump when capture toggles
+	}
+
+	void Window::setVSync(bool enabled)
+	{
+		m_vsync = enabled;
+		glfwSwapInterval(enabled ? 1 : 0);
 	}
 
 	void Window::onResize(int width, int height)
