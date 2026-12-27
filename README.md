@@ -208,4 +208,3 @@ Pong, made with shengine.
 ## Built with
 
 [GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading) · [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (JSON)
-[GLFW](https://www.glfw.org/) 3.4 (windowing and input) · [glad](https://glad.dav1d.de/) (OpenGL loader) · [GLM](https://github.com/g-truc/glm) 1.0.3 (maths) · [Assimp](https://github.com/assimp/assimp) 6.0.6 (model loading) · [FreeType](https://freetype.org/) 2.14.3 (fonts) · [stb_image](https://github.com/nothings/stb) (image loading) · [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 (JSON)
