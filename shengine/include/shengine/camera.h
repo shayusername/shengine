@@ -39,6 +39,7 @@ namespace sh
 
 		// setters
 		void setPos(const glm::vec3& p) { position = p; }
+		void setRotation(float yawDegrees, float pitchDegrees);
 
 		// getters
 		glm::mat4 getViewMatrix() const { return glm::lookAt(position, position + front, up); }
@@ -47,6 +48,8 @@ namespace sh
 		glm::vec3 getFront() const { return front; }
 		glm::vec3 getUp() const { return up; }
 		float getZoom() const { return zoom; }
+		float getYaw() const { return yaw; }
+		float getPitch() const { return pitch; }
 
 	private:
 		void updateCamera();

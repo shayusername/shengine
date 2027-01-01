@@ -7,7 +7,7 @@ namespace sh
 		GLint previous = 0;
 		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
 
-		glGenFramebuffer(1, &m_id);
+		glGenFramebuffers(1, &m_id);
 		glBindFramebuffer(GL_FRAMEBUFFER, m_id);
 
 		// colour goes into a texture because it is read back
@@ -37,14 +37,14 @@ namespace sh
 
 	Framebuffer& Framebuffer::operator=(Framebuffer&& other) noexcept
 	{
-		if (this != &o)
+		if (this != &other)
 		{
 			release();
-			m_id = std::exchange(o.m_id, 0);
-			m_depthStencil = std::exchange(o.m_depthStencil, 0);
-			m_colour = std::move(o.m_colour);
-			m_width = o.m_width;
-			m_height = o.m_height;
+			m_id = std::exchange(other.m_id, 0);
+			m_depthStencil = std::exchange(other.m_depthStencil, 0);
+			m_colour = std::move(other.m_colour);
+			m_width = other.m_width;
+			m_height = other.m_height;
 		}
 		return *this;
 	}

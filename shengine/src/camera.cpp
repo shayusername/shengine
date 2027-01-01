@@ -22,6 +22,13 @@ namespace sh
 		updateCamera();
 	}
 
+	void Camera::setRotation(float yawDegrees, float pitchDegrees)
+	{
+		yaw = yawDegrees;
+		pitch = glm::clamp(pitchDegrees, -89.f, 89.f);
+		updateCamera();
+	}
+
 	void Camera::processKeyboard(Movement direction, float deltaTime)
 	{
 		// camera input

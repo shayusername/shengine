@@ -19,6 +19,9 @@ namespace sh
 		// 4 bytes per pixel, red green blue alpha, first row at the bottom
 		static Texture fromPixels(const unsigned char* rgba, int width, int height, TextureWrap wrap = TextureWrap::Clamp);
 		static Texture fromGrey(const unsigned char* data, int width, int height);
+		// an empty RGB texture to draw into
+		static Texture renderTarget(int width, int height);
+		void resizeTarget(int width, int height); // the picture is lost
 
 		~Texture();
 		Texture(const Texture&) = delete;

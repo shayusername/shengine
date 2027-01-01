@@ -71,6 +71,7 @@ namespace sh
 	Renderer::Renderer(const std::string& shaderFolder)
 		: m_shader(Shader::fromName("shader", shaderFolder, lightLimits())), m_lampShader(Shader::fromName("lamp", shaderFolder))
 		, m_outlineShader(Shader::fromName("outline", shaderFolder))
+		, m_screenShader(Shader::fromName("screen", shaderFolder))
 		, m_cubeMesh(primitives::cube()), m_whiteTexture(Texture::solid(255, 255, 255)), m_text(shaderFolder)
 	{
 		m_shader.use();
@@ -95,16 +96,23 @@ namespace sh
 		m_loc.outlineCutoff = m_outlineShader.location("alphaCutoff");
 		m_outlineShader.use();
 		m_outlineShader.setInt("diffuseMap", 0);
+		glGenVertexArrays(1, &m_screenVao);
+		m_screenShader.use();
+		m_screenShader.setInt("image", 0);
 		s_current = this;
 	}
 
 	Renderer::~Renderer()
 	{
+		glDeleteVertexArrays(1, &m_screenVao);
 		if (s_current == this) s_current = nullptr;
 	}
 
 	void Renderer::clear(const glm::vec4& c)
 	{
+		// with an effect on the frame is drawn off screen until end
+		if (m_state.framebuffer() == 0 && m_post.effect != PostEffect::None) beginScene();
+
 		// glClear obeys the write masks, so open all of them for the clear
 		DepthState state = m_state.depth();
 		state.write = true;
@@ -352,6 +360,12 @@ namespace sh
 
 	void Renderer::end()
 	{
+		flush();
+		if (m_scene && m_state.framebuffer() == m_scene->id()) resolveScene();
+	}	
+
+	void Renderer::flush()
+	{
 		flushTransparent();
 
 		// outlines that show through walls go over the see-through objects too
@@ -498,9 +512,116 @@ namespace sh
 		m_cubeMesh->draw();
 	}
 
+	void Renderer::beginScene()
+	{
+		GLint viewport[4];
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		if (viewport[2] <= 0 || viewport[3] <= 0) return; // minimised window
+
+		// follows the window when it is resized
+		if (!m_scene) m_scene.emplace(viewport[2], viewport[3]);
+		else m_scene->resize(viewport[2], viewport[3]);
+
+		m_state.setTarget(m_scene->id(), { 0, 0, m_scene->width(), m_scene->height() });
+	}
+
+	void Renderer::resolveScene()
+	{
+		m_state.setTarget(0, { 0, 0, m_scene->width(), m_scene->height() });
+		{
+			// nothing cleared the window's own depth this frame and 3D drawn after end needs it
+			auto depth = scopedDepth(DepthState::opaque());
+			auto stencil = scopedStencil(StencilState::disabled());
+			glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+		}
+
+		drawScreen(*m_scene, { -1.f, -1.f, 1.f, 1.f }, false, m_post);
+	}
+
+	void Renderer::drawScreen(const Framebuffer& image, const glm::vec4& rect, bool mirrored, const PostProcess& effect)
+	{
+		auto depth = scopedDepth(DepthState::overlay());
+		auto stencil = scopedStencil(StencilState::disabled());
+		auto blend = scopedBlend(BlendState::disabled());
+		auto cull = scopedCull(CullState::disabled());
+		if (m_wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+		int mode = 0;
+		std::array<float, 9> kernel = effect.kernel;
+		switch (effect.effect)
+		{
+		case PostEffect::None: break;
+		case PostEffect::Invert: mode = 1; break;
+		case PostEffect::Greyscale: mode = 2; break;
+		case PostEffect::Sharpen: mode = 3; kernel = { -1, -1, -1,  -1, 9, -1,  -1, -1, -1 }; break;
+		case PostEffect::Blur:
+			mode = 3;
+			kernel = { 1, 2, 1,  2, 4, 2,  1, 2, 1 };
+			for (float& weight : kernel) weight /= 16.f; // the weights add up to 1 so brightness stays
+			break;
+		case PostEffect::EdgeDetect: mode = 3; kernel = { 1, 1, 1,  1, -8, 1,  1, 1, 1 }; break;
+		case PostEffect::Custom: mode = 3; break;
+		}
+
+		m_screenShader.use();
+		m_screenShader.setVec4("rect", rect);
+		m_screenShader.setInt("mirrored", mirrored ? 1 : 0);
+		m_screenShader.setInt("mode", mode);
+		m_screenShader.setFloat("strength", effect.strength);
+		m_screenShader.setVec2("texelStep", glm::vec2(effect.radius / image.width(), effect.radius / image.height()));
+		m_screenShader.setFloats(m_screenShader.location("kernel[0]"), kernel.data(), 9);
+
+		image.texture()->bind(0);
+		glBindVertexArray(m_screenVao);
+		glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+		glBindVertexArray(0);
+
+		if (m_wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	}
+
+	void Renderer::drawImage(const Framebuffer& image, Anchor anchor, const glm::vec2& offset, const glm::vec2& size,
+		bool mirrored, const PostProcess& effect)
+	{
+		end(); // like screen text, it sits on top of the scene
+
+		if (image.id() == m_state.framebuffer()) return; // a picture can't be drawn into itself
+
+		GLint viewport[4];
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		const glm::vec2 screen(static_cast<float>(viewport[2]), static_cast<float>(viewport[3]));
+		if (screen.x <= 0.f || screen.y <= 0.f) return;
+
+		// the same placing as UIText
+		const glm::vec2 fraction = anchorFraction(anchor);
+		const glm::vec2 bottomLeft = fraction * screen + glm::vec2(offset.x, -offset.y) - fraction * size;
+
+		const glm::vec2 from = bottomLeft / screen * 2.f - 1.f;
+		const glm::vec2 to = (bottomLeft + size) / screen * 2.f - 1.f;
+		drawScreen(image, { from.x, from.y, to.x, to.y }, mirrored, effect);
+	}
+
+	TargetScope::TargetScope(Renderer& renderer, const Framebuffer& target) : m_renderer(renderer)
+	{
+		m_renderer.flush(); // anything waiting belongs to the previous target
+
+		m_previous = m_renderer.m_state.framebuffer();
+		glGetIntegerv(GL_VIEWPORT, &m_viewport[0]);
+		m_screenSize = m_renderer.m_screenSize;
+
+		m_renderer.m_state.setTarget(target.id(), { 0, 0, target.width(), target.height() });
+	}
+
+	TargetScope::~TargetScope()
+	{
+		m_renderer.flush();
+		m_renderer.m_state.setTarget(m_previous, m_viewport);
+		m_renderer.m_screenSize = m_screenSize; // screen text is laid out for the window again
+	}
+
 	void Renderer::setWireframe(bool enabled)
 	{
 		glPolygonMode(GL_FRONT_AND_BACK, enabled ? GL_LINE : GL_FILL);
+		m_wireframe = enabled;
 	}
 
 	void Renderer::setDepthFunc(DepthFunc func)

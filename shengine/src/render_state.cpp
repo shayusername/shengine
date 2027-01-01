@@ -60,6 +60,14 @@ namespace sh
 		m_colourWrite = write;
 	}
 
+	void RenderState::setTarget(unsigned int framebuffer, const glm::ivec4& viewport)
+	{
+		// it changes a few times a frame and a deleted framebuffer id can be reused
+		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+		glViewport(viewport.x, viewport.y, viewport.z, viewport.w);
+		m_framebuffer = framebuffer;
+	}
+
 	void RenderState::setCull(const CullState& state)
 	{
 		if (state.enabled != m_cull.enabled)
@@ -99,5 +107,6 @@ namespace sh
 		else glDisable(GL_CULL_FACE);
 		glCullFace(static_cast<GLenum>(m_cull.face));
 		glFrontFace(static_cast<GLenum>(m_cull.frontFace));
+		glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
 	}
 }

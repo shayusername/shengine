@@ -36,3 +36,5 @@
 #include "outline.h"
 #include "json.h"
 #include "fps.h"
+#include "framebuffer.h"
+#include "post_process.h"

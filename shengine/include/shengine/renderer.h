@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include <optional>
 
 #include "camera.h"
 #include "game_object.h"
@@ -18,9 +19,30 @@
 #include "instance_batch.h"
 #include "render_state.h"
 #include "outline.h"
+#include "framebuffer.h"
+#include "post_process.h"
 
 namespace sh
 {
+	class Renderer;
+
+	// draws into a framebuffer and goes back to what was there before when it goes out of sope
+	class [[nodiscard]] TargetScope
+	{
+	public:
+		TargetScope(Renderer& renderer, const Framebuffer& target);
+		~TargetScope();
+
+		TargetScope(const TargetScope&) = delete;
+		TargetScope& operator=(const TargetScope&) = delete;
+
+	private:
+		Renderer& m_renderer;
+		unsigned int m_previous = 0;
+		glm::ivec4 m_viewport{ 0 };
+		glm::vec2 m_screenSize{ 0.f };
+	};
+
 	class Renderer
 	{
 	public:
@@ -65,18 +87,22 @@ namespace sh
 		void setFaceCulling(bool enabled) { m_faceCulling = enabled; }
 		bool faceCulling() const { return m_faceCulling; }
 
+		// changes everything drawn between clear and end on its way to the screen
+		PostProcess& postProcess() { return m_post; }
+		// shows a framebuffer on the screen
+		void drawImage(const Framebuffer& image, Anchor anchor, const glm::vec2& offset, const glm::vec2& size, bool mirrored = false, const PostProcess& effect = {});
+
 		// depth testing
 		void setDepthFunc(DepthFunc func);
 		DepthFunc depthFunc() const { return m_sceneDepth.func; }
 
-		// temporarily change depth state
+		// temporarily change state
 		[[nodiscard]] DepthScope scopedDepth(const DepthState& state) { return DepthScope(m_state, state); }
-
-		// temporarily change stencil state or turn colour writes off
 		[[nodiscard]] StencilScope scopedStencil(const StencilState& state) { return StencilScope(m_state, state); }
 		[[nodiscard]] BlendScope scopedBlend(const BlendState& state) { return BlendScope(m_state, state); }
 		[[nodiscard]] ColourWriteScope scopedColourWrite(bool write) { return ColourWriteScope(m_state, write); }
 		[[nodiscard]] CullScope scopedCull(const CullState& state) { return CullScope(m_state, state); }
+		[[nodiscard]] TargetScope scopedTarget(const Framebuffer& target) { return TargetScope(*this, target); }
 
 		// debug view
 		void setDepthView(bool on) { m_depthView = on; }
@@ -88,6 +114,8 @@ namespace sh
 		float farPlane() const { return m_far; }
 
 	private:
+		friend class TargetScope;
+
 		// one mesh to be outlined
 		struct OutlineItem
 		{
@@ -121,6 +149,10 @@ namespace sh
 		void renderOutline(std::span<const OutlineItem> items, const Outline& outline);
 		float viewDepth(const glm::vec3& worldPosition) const;
 		void flushTransparent();
+		void flush();
+		void beginScene();
+		void resolveScene();
+		void drawScreen(const Framebuffer& image, const glm::vec4& rect, bool mirrored, const PostProcess& effect);
 		void renderMesh(const Mesh& mesh, const Material& material, const glm::mat4& model);
 		void renderBatch(const InstanceBatch& batch);
 		void setCamera(const Camera& cam, float aspectRatio);
@@ -133,11 +165,16 @@ namespace sh
 		DepthState m_sceneDepth = DepthState::opaque();
 		bool m_depthView = false;
 		bool m_faceCulling = true;
+		bool m_wireframe = false;
 		float m_near = 0.1f;
 		float m_far = 100.f;
 		Shader m_shader;
 		Shader m_lampShader;
 		Shader m_outlineShader;
+		Shader m_screenShader;
+		unsigned int m_screenVao = 0; // empty but openGL won't draw without one
+		PostProcess m_post;
+		std::optional<Framebuffer> m_scene; // made the first time an effect is used
 		// these are reused so a frame does not allocate
 		std::vector<OutlineItem> m_outlineItems;
 		std::vector<OutlineItem> m_queuedItems;

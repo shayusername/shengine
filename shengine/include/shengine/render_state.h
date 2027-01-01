@@ -1,5 +1,6 @@
 #pragma once
 #include <glad/glad.h>
+#include <glm/glm.hpp>
 
 namespace sh
 {
@@ -197,6 +198,10 @@ namespace sh
 		void setColourWrite(bool write);
 		bool colourWrite() const { return m_colourWrite; }
 
+		// which framebuffer is drawn into and the part of it that is used
+		void setTarget(unsigned int framebuffer, const glm::ivec4& viewport);
+		unsigned int framebuffer() const { return m_framebuffer; }
+
 		void setCull(const CullState& state);
 		const CullState& cull() const { return m_cull; }
 
@@ -209,6 +214,7 @@ namespace sh
 		BlendState m_blend;
 		CullState m_cull;
 		bool m_colourWrite = true;
+		unsigned int m_framebuffer = 0;
 	};
 
 	// swithces to a depth state and stores the previous one when it goes out of scope

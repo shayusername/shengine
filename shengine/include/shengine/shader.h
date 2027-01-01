@@ -31,6 +31,7 @@ namespace sh
 		// the shader must be in use before setting uniforms
 		void setInt(int location, int value) const { glUniform1i(location, value); }
 		void setFloat(int location, float value) const { glUniform1f(location, value); }
+		void setFloats(int location, const float* values, int count) const { glUniform1fv(location, count, values); }
 		void setVec2(int location, const glm::vec2& value) const { glUniform2fv(location, 1, glm::value_ptr(value)); }
 		void setVec3(int location, const glm::vec3& value) const { glUniform3fv(location, 1, glm::value_ptr(value)); }
 		void setVec4(int location, const glm::vec4& value) const { glUniform4fv(location, 1, glm::value_ptr(value)); }
